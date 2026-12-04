@@ -1,0 +1,32 @@
+From 8320dae82755a74a026e15ad805114cf7d8f5718 Mon Sep 17 00:00:00 2001
+From: queenkjuul <queenkjuul@pm.me>
+Date: Sat, 5 Dec 2026 00:03:50 +0000
+Subject: [PATCH 3/3] riscv: add Zicsr and Zifencei extensions to -march
+
+Borrowed from Lukasz Sobala
+
+https://github.com/armbian/build/blob/main/patch/u-boot/u-boot-sophgo-sg200x/0002-riscv-add-Zicsr-and-Zifencei-to-march.patch
+---
+ arch/riscv/Makefile | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/arch/riscv/Makefile b/arch/riscv/Makefile
+index 0b80eb8d86..12fa8a93fd 100644
+--- a/arch/riscv/Makefile
++++ b/arch/riscv/Makefile
+@@ -24,7 +24,11 @@ ifeq ($(CONFIG_CMODEL_MEDANY),y)
+ 	CMODEL = medany
+ endif
+ 
+-ARCH_FLAGS = -march=$(ARCH_BASE)$(ARCH_A)$(ARCH_C) -mabi=$(ABI) \
++ifeq ($(toolchain-need-zicsr-zifencei),y)
++	ARCH_ZICSR_ZIFENCEI = _zicsr_zifencei
++endif
++
++ARCH_FLAGS = -march=$(ARCH_BASE)$(ARCH_A)$(ARCH_C)$(ARCH_ZICSR_ZIFENCEI) -mabi=$(ABI) \
+ 	     -mcmodel=$(CMODEL)
+ 
+ PLATFORM_CPPFLAGS	+= $(ARCH_FLAGS)
+-- 
+2.34.1
+

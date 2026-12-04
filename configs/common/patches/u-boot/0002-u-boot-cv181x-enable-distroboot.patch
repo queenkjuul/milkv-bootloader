@@ -1,8 +1,18 @@
+From 2212054440cce90924b7717c66bc0c0784f6983a Mon Sep 17 00:00:00 2001
+From: queenkjuul <queenkjuul@pm.me>
+Date: Sat, 5 Dec 2026 00:03:17 +0000
+Subject: [PATCH 2/3] u-boot: cv181x: enable distroboot
+
+credit to @Fishwaldo https://github.com/Fishwaldo/sophgo-sg200x-debian/blob/master/configs/common/patches/u-boot/0001-enable-distroboot.patch
+---
+ include/configs/cv181x-asic.h | 22 +++++++++++++++++++---
+ 1 file changed, 19 insertions(+), 3 deletions(-)
+
 diff --git a/include/configs/cv181x-asic.h b/include/configs/cv181x-asic.h
-index 1c276f1c..0e80d8b3 100644
+index 1c276f1c49..1b30c50f92 100644
 --- a/include/configs/cv181x-asic.h
 +++ b/include/configs/cv181x-asic.h
-@@ -9,13 +9,14 @@
+@@ -9,6 +9,7 @@
  #define __CV181X_ASIC_H__
  
  #include <../../../board/cvitek/cv181x/cv181x_reg.h>
@@ -10,14 +20,6 @@ index 1c276f1c..0e80d8b3 100644
  
  /* defined in cvipart.h */
  #undef CONFIG_ENV_OFFSET
- #undef CONFIG_ENV_OFFSET_REDUND
- #undef CONFIG_ENV_SIZE
- #undef CONFIG_ENV_IS_IN_SPI_FLASH
--#undef CONFIG_ENV_IS_IN_MMC
-+//#undef CONFIG_ENV_IS_IN_MMC
- #undef CONFIG_ENV_IS_IN_NAND
- #undef CONFIG_ENV_SECT_SIZE
- 
 @@ -181,6 +182,11 @@
  #define CONFIG_GATEWAYIP		192.168.0.11
  #define CONFIG_SERVERIP			192.168.56.101
@@ -36,13 +38,13 @@ index 1c276f1c..0e80d8b3 100644
  		"othbootargs=" OTHERBOOTARGS "\0" \
 -		PARTS_OFFSET
 +		"kernel_addr_r=" __stringify(CONFIG_SYS_TEXT_BASE) "\0" \
-+		"fdt_addr_r=0x81200000\0" \
-+		"fdtoverlay_addr_r=0x81300000\0" \
-+		"pxefile_addr_r=0x81400000\0" \
-+		"scriptaddr=0x81500000\0" \
++		"fdt_addr_r=0x82200000\0" \
++		"fdtoverlay_addr_r=0x82300000\0" \
++		"pxefile_addr_r=0x82400000\0" \
++		"scriptaddr=0x82500000\0" \
 +		"ramdisk_addr_r=0x84000000\0" \
-+		"kernel_comp_addr_r=" __stringify(CVIMMAP_UIMAG_ADDR) "\0" \
-+		"kernel_comp_size=" __stringify(CVIMMAP_UIMAG_SIZE) "\0" \
++		"kernel_comp_addr_r=0x88000000\0" \
++		"kernel_comp_size=0x1000000\0" \
 +		"fdtfile=" FDT_NO ".dtb\0" \
 +		PARTS_OFFSET \
 +		BOOTENV
@@ -58,7 +60,10 @@ index 1c276f1c..0e80d8b3 100644
  		#endif
  	#else
 -		#define CONFIG_BOOTCOMMAND	SHOWLOGOCMD "run sdboot"
-+		#define CONFIG_BOOTCOMMAND	SHOWLOGOCMD "run distro_bootcmd || run sdboot || run sdbootauto"
++		#define CONFIG_BOOTCOMMAND	SHOWLOGOCMD "run distro_bootcmd || run sdboot"
  	#endif
  
  	#if defined(CONFIG_NAND_SUPPORT)
+-- 
+2.34.1
+
