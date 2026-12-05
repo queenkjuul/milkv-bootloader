@@ -23,7 +23,7 @@ UBOOT_REF ?= 4a21b6b
 SBI_REF ?= 216793f
 FSBL_REF ?= 15a84c5
 
-CROSS_COMPILE ?= "/host-tools/gcc/riscv64-linux-musl-x86_64/bin/riscv64-unknown-linux-musl-"
+CROSS_COMPILE ?= riscv64-linux-gnu-
 
 ifndef BOARD
 $(error $(red)BOARD is not set$(reset))

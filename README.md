@@ -108,7 +108,7 @@ It is now possible to build the image natively on Ubuntu 22.04 without using Doc
 To build a bootloader using a native cross-compiler, run:
 
 ```shell
-make -C scripts CROSS_COMPILE=riscv64-linux-gnu- BOARD=duos fsbl
+make CROSS_COMPILE=riscv64-linux-gnu- BOARD=duos fsbl
 ```
 
 To build a stock image in a container (Docker/Podman) with no modifications:
