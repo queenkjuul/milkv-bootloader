@@ -6,5 +6,3 @@ ARCH=riscv
 DDR_CFG=ddr2_1333_x16
 PARTITION_FILE=partition_sd.xml
 STORAGE_TYPE=sd
-
-PACKAGES += " duo-pinmux"
