@@ -1,7 +1,7 @@
 From 2212054440cce90924b7717c66bc0c0784f6983a Mon Sep 17 00:00:00 2001
 From: queenkjuul <queenkjuul@pm.me>
 Date: Sat, 5 Dec 2026 00:03:17 +0000
-Subject: [PATCH 2/3] u-boot: cv181x: enable distroboot
+Subject: [PATCH 2/4] u-boot: cv181x: enable distroboot
 
 credit to @Fishwaldo https://github.com/Fishwaldo/sophgo-sg200x-debian/blob/master/configs/common/patches/u-boot/0001-enable-distroboot.patch
 ---
