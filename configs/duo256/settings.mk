@@ -1,6 +1,6 @@
 CHIP=cv181x
-UBOOT_CHIP=cv181x
-UBOOT_BOARD=milkv_duo256m_sd
+UBOOT_CHIP=sg2002
+UBOOT_BOARD=milkv_duo256m_musl_riscv64_sd
 BOOT_CPU=riscv
 ARCH=riscv
 DDR_CFG=ddr3_1866_x16

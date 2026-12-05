@@ -7,13 +7,7 @@ The images aim to be as close to possible to debian best practices as possible
 
 ## 2026 Fork Details
 
-This fork exists for the main purpose of extracting just the bootloader build scripts. This particular branch, `legacy-duo`, adds a few patches that are mostly compatible with the original build process just in case anyone out there finds it useful:
-
-- Add Duo 64M as a build target (even though APT can't run in 64M, but I want the bootloader)
-- Patches to make the vendor source compatible with the modern GCC toolchain
-- Refactor the Makefile so it works outside of Docker
-
-See the `bootloader` branch for the up-to-date state of the standalone bootloader builds.
+This fork of [sophgo-sg200x-debian by @Fishwaldo](https://github.com/fishwaldo/sophgo-sg200x-debian) exists for the main purpose of extracting just the bootloader build scripts. It is also modified to work with the mainline Linux kernel instead of the vendor's legacy 5.10 kernel. Specifically, it aims for compatibility with [`milkv-duo-ubuntu`](https://github.com/queenkjuul/milkv-duo-ubuntu) and its kernel packages. This is primarily relevant when it comes to the device tree filenames: the vendor uses different board names than Linux, and uses `cv180x/cv181x` instead of `cv1800b/sg2000/sg2002` like mainline Linux. So, the device tree files had to be renamed.
 
 ## Flashing the Image
 
