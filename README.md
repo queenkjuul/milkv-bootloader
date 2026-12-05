@@ -5,6 +5,16 @@ This repository builds debian sid images for Sophgo cv181x/sg200x based boards s
 
 The images aim to be as close to possible to debian best practices as possible
 
+## 2026 Fork Details
+
+This fork exists for the main purpose of extracting just the bootloader build scripts. This particular branch, `legacy-duo`, adds a few patches that are mostly compatible with the original build process just in case anyone out there finds it useful:
+
+- Add Duo 64M as a build target (even though APT can't run in 64M, but I want the bootloader)
+- Patches to make the vendor source compatible with the modern GCC toolchain
+- Refactor the Makefile so it works outside of Docker
+
+See the `bootloader` branch for the up-to-date state of the standalone bootloader builds.
+
 ## Flashing the Image
 
 ### Duo256, DuoS, and LicheeRVNano
@@ -92,9 +102,18 @@ https://sophgo.my-ho.st:8443/ which pulls down the compiled debian packages from
 
 
 ## Building the Image
-To build a stock image with no modifications:
+
+It is now possible to build the image natively on Ubuntu 22.04 without using Docker. Install the riscv64-linux-gnu-gcc package, and ensure that you have the rest of the prerequisites listed in [the Dockerfile,](./scripts/Dockerfile) though most will be installed by default on an Ubuntu system.
+
+To build a bootloader using a native cross-compiler, run:
+
+```shell
+make -C scripts CROSS_COMPILE=riscv64-linux-gnu- BOARD=duos fsbl
 ```
-podman run --privileged -it --rm -v ./configs/:/configs -v ./image:/output ghcr.io/fishwaldo/sophgo-sg200x-debian:master make BOARD=licheervnano image
+
+To build a stock image in a container (Docker/Podman) with no modifications:
+```
+podman run --privileged -it --rm -v ./configs/:/configs -v ./image:/output -v ./scripts:/builder ghcr.io/fishwaldo/sophgo-sg200x-debian:master make BOARD=licheervnano BUILDDIR=/build image
 ```
 
 Replace the licheervnano with the board you want to build for:
@@ -104,7 +123,7 @@ Replace the licheervnano with the board you want to build for:
 
 If you want to create a image for the DuoS with EMMC, you can add "STORAGE_TYPE=emmc" to the make command:
 ```
-podman run --privileged -it --rm -v ./configs/:/configs -v ./image:/output ghcr.io/fishwaldo/sophgo-sg200x-debian:master make BOARD=duos STORAGE_TYPE=emmc image
+podman run --privileged -it --rm -v ./configs/:/configs -v ./image:/output -v ./scripts:/builder ghcr.io/fishwaldo/sophgo-sg200x-debian:master make BOARD=duos STORAGE_TYPE=emmc BUILDDIR=/build image
 ```
 
 The Docker image will build the image and place it in the image directory
