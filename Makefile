@@ -17,7 +17,7 @@ BUILDDIR ?= $(PWD)/build
 CONFIGDIR := $(PWD)/configs
 PYTHONDIR := $(SCRIPTDIR)/python
 
-UBOOT_REF ?= 4a21b6b
+UBOOT_REF ?= 4da11f6bb3
 SBI_REF ?= 6766e9cc
 FSBL_REF ?= 5a80c12
 

@@ -1,4 +1,4 @@
-From 15ee07cfa3214d82eccc4506204b027ebbf6075e Mon Sep 17 00:00:00 2001
+From 2d9751c7cf954c593886c6558fb787372fea3e19 Mon Sep 17 00:00:00 2001
 From: queenkjuul <queenkjuul@pm.me>
 Date: Sat, 5 Dec 2026 18:16:28 +0000
 Subject: [PATCH 4/4] u-boot: fix cmd_process return type on modern GCC

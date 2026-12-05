@@ -1,6 +1,6 @@
-From 678bc37892d09791506f766be87108650e6689e9 Mon Sep 17 00:00:00 2001
+From 2584f6d2ea3ff27354e937a23df7aa3e15839d60 Mon Sep 17 00:00:00 2001
 From: queenkjuul <queenkjuul@pm.me>
-Date: Sat, 5 Dec 2026 00:02:58 +0000
+Date: Sun, 6 Dec 2026 02:06:54 +0000
 Subject: [PATCH 1/4] u-boot: cv180x: enable distroboot
 
 ---
@@ -8,7 +8,7 @@ Subject: [PATCH 1/4] u-boot: cv180x: enable distroboot
  1 file changed, 19 insertions(+), 3 deletions(-)
 
 diff --git a/include/configs/cv180x-asic.h b/include/configs/cv180x-asic.h
-index 67d1a0e986..ec44c340d1 100644
+index 61084f30aa..d665a9eb38 100644
 --- a/include/configs/cv180x-asic.h
 +++ b/include/configs/cv180x-asic.h
 @@ -9,6 +9,7 @@
@@ -19,7 +19,7 @@ index 67d1a0e986..ec44c340d1 100644
  
  /* defined in cvipart.h */
  #undef CONFIG_ENV_OFFSET
-@@ -179,6 +180,11 @@
+@@ -181,6 +182,11 @@
  #define CONFIG_GATEWAYIP		192.168.0.11
  #define CONFIG_SERVERIP			192.168.56.101
  
@@ -31,7 +31,7 @@ index 67d1a0e986..ec44c340d1 100644
  #ifdef CONFIG_USE_DEFAULT_ENV
  /* The following Settings are chip dependent */
  /******************************************************************************/
-@@ -252,7 +258,17 @@
+@@ -268,7 +274,17 @@
  		"root=" ROOTARGS "\0" \
  		"sdboot=" SD_BOOTM_COMMAND "\0" \
  		"othbootargs=" OTHERBOOTARGS "\0"\
@@ -50,9 +50,9 @@ index 67d1a0e986..ec44c340d1 100644
  
  /********************************************************************************/
  	/* UBOOT_VBOOT commands */
-@@ -298,9 +314,9 @@
- 	#ifdef CONFIG_ENABLE_ALIOS_UPDATE
- 		#define CONFIG_BOOTCOMMAND	"cvi_update_rtos"
+@@ -316,9 +332,9 @@
+ 	#elif defined(CONFIG_ENABLE_RTT_UPDATE)
+ 		#define CONFIG_BOOTCOMMAND	"cvi_update_rtt"
  	#elif CONFIG_SD_BOOT
 -		#define CONFIG_BOOTCOMMAND	SHOWLOGOCMD "run sdboot"
 +		#define CONFIG_BOOTCOMMAND	SHOWLOGOCMD "run distro_bootcmd || run sdboot"

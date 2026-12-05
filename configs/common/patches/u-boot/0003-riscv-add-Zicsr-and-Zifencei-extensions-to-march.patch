@@ -1,4 +1,4 @@
-From 63eddc8c9a64b33c22bbee94f92133607ac8b930 Mon Sep 17 00:00:00 2001
+From 71ebfa7c4e49f62f97d863edd5e9ed2f48a86cb8 Mon Sep 17 00:00:00 2001
 From: queenkjuul <queenkjuul@pm.me>
 Date: Sat, 5 Dec 2026 00:03:50 +0000
 Subject: [PATCH 3/4] riscv: add Zicsr and Zifencei extensions to -march
