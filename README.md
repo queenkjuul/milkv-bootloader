@@ -103,7 +103,7 @@ https://sophgo.my-ho.st:8443/ which pulls down the compiled debian packages from
 
 ## Building the Image
 
-It is now possible to build the image natively on Ubuntu 22.04 without using Docker. Install the riscv64-linux-gnu-gcc package, and ensure that you have the rest of the prerequisites listed in [the Dockerfile,](./scripts/Dockerfile) though most will be installed by default on an Ubuntu system.
+It is now possible to build the image natively on Ubuntu 22.04 without using Docker. Install the `gcc-riscv64-linux-gnu` package, and ensure that you have the rest of the prerequisites listed in [the Dockerfile,](./scripts/Dockerfile) though most will be installed by default on an Ubuntu system.
 
 To build a bootloader using a native cross-compiler, run:
 
