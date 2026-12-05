@@ -18,7 +18,7 @@ CONFIGDIR := $(PWD)/configs
 PYTHONDIR := $(SCRIPTDIR)/python
 
 UBOOT_REF ?= 4a21b6b
-SBI_REF ?= 216793f
+SBI_REF ?= 6766e9cc
 FSBL_REF ?= 15a84c5
 
 CROSS_COMPILE ?= riscv64-linux-gnu-
@@ -98,9 +98,11 @@ $(BUILDDIR)/opensbi-prepare-patch-stamp: $(BUILDDIR)/opensbi-prepare-checkout-st
 
 $(BUILDDIR)/opensbi-compile-stamp: $(BUILDDIR)/opensbi-prepare-patch-stamp $(BUILDDIR)/uboot-compile-stamp
 	@echo "$(COLOUR_GREEN)Building OpenSBI for $(BOARD)$(END_COLOUR)"
-	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make PLATFORM=generic FW_FDT_PATH=$(BUILDDIR)/u-boot.dtb
+	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make PLATFORM=generic CHIP_ARCH=$(shell echo $(CHIP) | tr  '[:lower:]' '[:upper:]') OPENSBI_PATH=$(BUILDDIR)/opensbi FW_FDT_PATH=$(BUILDDIR)/u-boot.dtb
 	@cp $(BUILDDIR)/opensbi/build/platform/generic/firmware/fw_dynamic.bin $(BUILDDIR) 
 	@touch $@
+
+opensbi-prep: $(BUILDDIR)/opensbi-prepare-patch-stamp
 
 opensbi: $(BUILDDIR)/opensbi-compile-stamp
 
@@ -142,6 +144,6 @@ fsbl-clean:
 	@rm -rf $(BUILDDIR)/fsbl
 	@rm -f $(BUILDDIR)/fsbl-*-stamp
 
-clean: opensbi-clean uboot-clean linux-clean fsbl-clean
+clean: opensbi-clean uboot-clean fsbl-clean
 
 .PHONY: clean opensbi uboot fsbl fsbl-clean uboot-clean opensbi-clean
