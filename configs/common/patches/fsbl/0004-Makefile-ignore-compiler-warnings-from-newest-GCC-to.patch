@@ -1,0 +1,25 @@
+From c9ae38a5666618afe40e6a868010dae7a3998e73 Mon Sep 17 00:00:00 2001
+From: queenkjuul <queenkjuul@pm.me>
+Date: Sat, 5 Dec 2026 19:18:56 +0000
+Subject: [PATCH 4/4] Makefile: ignore compiler warnings from newest GCC
+ toolchain
+
+---
+ Makefile | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Makefile b/Makefile
+index 220986f..2279fad 100644
+--- a/Makefile
++++ b/Makefile
+@@ -135,6 +135,7 @@ CPPFLAGS += \
+ 	-nostdinc \
+ 	-Wmissing-include-dirs -Werror
+ 
++LDFLAGS += $(shell $(LD) --help 2>/dev/null | grep -q -- '--no-warn-rwx-segments' && echo '--no-warn-rwx-segments')
+ TF_CFLAGS += -ggdb3 -gdwarf-2
+ ASFLAGS += -g -Wa,--gdwarf-2
+ 
+-- 
+2.34.1
+

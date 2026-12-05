@@ -19,7 +19,7 @@ PYTHONDIR := $(SCRIPTDIR)/python
 
 UBOOT_REF ?= 4a21b6b
 SBI_REF ?= 6766e9cc
-FSBL_REF ?= 15a84c5
+FSBL_REF ?= 5a80c12
 
 CROSS_COMPILE ?= riscv64-linux-gnu-
 
@@ -75,6 +75,8 @@ $(BUILDDIR)/uboot-compile-stamp: $(BUILDDIR)/uboot-prepare-configure-stamp
 	@cp $(BUILDDIR)/u-boot/u-boot.dtb $(BUILDDIR)
 	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(BUILDDIR)
 	@touch $@
+
+uboot-prep: $(BUILDDIR)/uboot-prepare-configure-stamp
 
 uboot: $(BUILDDIR)/uboot-compile-stamp
 
