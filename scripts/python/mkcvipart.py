@@ -4,6 +4,8 @@ import argparse
 import logging
 import os
 import sys
+
+from GadgetParser import GadgetParser
 from XmlParser import XmlParser
 
 FORMAT = "%(levelname)s: %(message)s"
@@ -11,8 +13,9 @@ logging.basicConfig(level=logging.INFO, format=FORMAT)
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Create cvipart.h and fw_env.config")
-    parser.add_argument("xml", help="path to partition xml")
+    parser = argparse.ArgumentParser(
+        description="Create cvipart.h and fw_env.config")
+    parser.add_argument("input", help="path to partition xml or gadget.yaml")
     parser.add_argument("output", help="output folder")
     parser.add_argument(
         "--fw_env",
@@ -55,7 +58,8 @@ def gen_cvipart_h(output, parser):
         else:
             # If no ENV or U-BOOT ENV has been set in partition.xml, we assume
             # there is no env support
-            of.write("#ifndef CONFIG_ENV_IS_NOWHERE\n#define CONFIG_ENV_IS_NOWHERE\n#endif\n")
+            of.write(
+                "#ifndef CONFIG_ENV_IS_NOWHERE\n#define CONFIG_ENV_IS_NOWHERE\n#endif\n")
             of.write("#define CONFIG_ENV_SIZE 0x20000\n")
             env_exist = False
 
@@ -88,7 +92,8 @@ def gen_cvipart_h(output, parser):
 
             for i, p in enumerate(parts):
                 if p["label"] == "ROOTFS":
-                    of.write('#define ROOTFS_DEV "/dev/mmcblk0p%d"\n' % (i + 1))
+                    of.write('#define ROOTFS_DEV "/dev/mmcblk0p%d"\n' %
+                             (i + 1))
 
         elif parser.getStorage() == "spinand":
             if env_exist:
@@ -166,7 +171,8 @@ def gen_cvipart_h(output, parser):
         if parser.getStorage() != "none" and parser.getStorage() != "sd":
             of.write("#define PARTS_OFFSET \\\n")
             for i, p in enumerate(parts):
-                of.write('"%s_PART_OFFSET=0x%x\\0" \\\n' % (p["label"], int(p["offset"] / LBA_SIZE)))
+                of.write('"%s_PART_OFFSET=0x%x\\0" \\\n' %
+                         (p["label"], int(p["offset"] / LBA_SIZE)))
                 if i == len(parts) - 1:
                     of.write(
                         '"%s_PART_SIZE=0x%x\\0"\n'
@@ -180,7 +186,8 @@ def gen_cvipart_h(output, parser):
 
         for i, p in enumerate(parts):
             if p["label"] == 'BOOT':
-                of.write('#define SPL_%s_PART_OFFSET 0x%x\n' % (p["label"], int(p["offset"] / LBA_SIZE)))
+                of.write('#define SPL_%s_PART_OFFSET 0x%x\n' %
+                         (p["label"], int(p["offset"] / LBA_SIZE)))
             elif p["label"] == 'jump':
                 of.write('#define SPL_%s_PART_OFFSET 0x%x\n' % ("BOOT", 0))
         of.write("#endif")
@@ -221,7 +228,11 @@ def gen_fw_config(output, parser, block_size=128 * 1024):
 
 def main():
     args = parse_args()
-    parser = XmlParser(args.xml)
+    if args.input.endswith((".yaml", ".yml")):
+        parser = GadgetParser(args.input)
+    else:
+        parser = XmlParser(args.input)
+
     if not args.fw_env:
         gen_cvipart_h(args.output, parser)
     else:
