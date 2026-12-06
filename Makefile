@@ -9,14 +9,15 @@ reset:=$(shell tput sgr0)
 
 PWD ?= $(shell pwd)
 
-SCRIPTDIR := $(shell if test -d /builder; then echo "/builder"; else echo "$(PWD)/scripts"; fi)
-BUILDDIR ?= $(shell if test -d /build; then echo "/build"; else echo "$(PWD)/build"; fi)
-DISTDIR ?= $(shell if test -d /dist; then echo "/dist/$(BOARD)"; else echo "$(PWD)/dist"; fi)/$(BOARD)
-CONFIGDIR := $(shell if test -d /configs; then echo "/configs"; else echo "$(PWD)/configs"; fi)
+# input
 SCRIPTDIR := $(PWD)/scripts
-BUILDDIR ?= $(PWD)/build
 CONFIGDIR := $(PWD)/configs
 PYTHONDIR := $(SCRIPTDIR)/python
+
+# output
+BUILDDIR ?= $(PWD)/build
+DISTDIR ?= $(PWD)/dist/$(BOARD)
+INSTALLDIR := $(PWD)/install
 
 UBOOT_SRC ?= https://github.com/sophgo/u-boot-2021.10.git
 UBOOT_REF ?= 4da11f6bb3
@@ -29,11 +30,14 @@ CROSS_COMPILE ?= riscv64-linux-gnu-
 
 OVERDRIVE ?= y
 
+include $(CONFIGDIR)/settings.mk
+
+BOARD_NOT_REQUIRED := clean distclean duo duo256 duos duos-emmc licheervnano duo-gadget duo256-gadget duos-gadget
+BOARD_REQUIRED := $(if $(MAKECMDGOALS),$(filter-out $(BOARD_NOT_REQUIRED),$(MAKECMDGOALS)),__default__)
+ifneq ($(BOARD_REQUIRED),)
 ifndef BOARD
 $(error $(red)BOARD is not set$(reset))
 endif
-
-include $(CONFIGDIR)/settings.mk
 
 ifneq ("$(wildcard $(CONFIGDIR)/$(BOARD)/settings.mk)","")
 include $(CONFIGDIR)/$(BOARD)/settings.mk
@@ -43,6 +47,10 @@ endif
 
 $(info $(blue)Board: $(BOARD)$(reset))
 $(info $(blue)Storage: $(STORAGE_TYPE)$(reset))
+
+$(shell mkdir -p $(BUILDDIR) $(DISTDIR) $(INSTALLDIR))
+
+endif
 
 NPROCS := $(shell nproc)
 
@@ -64,7 +72,11 @@ $(BUILDDIR)/uboot-prepare-patch-stamp: $(BUILDDIR)/uboot-prepare-checkout-stamp
 	@cp $(CONFIGDIR)/$(BOARD)/u-boot/cvitek.h $(BUILDDIR)/u-boot/include/cvitek.h
 	@cp $(CONFIGDIR)/$(BOARD)/u-boot/cvi_board_init.c $(BUILDDIR)/u-boot/board/cvitek/cvi_board_init.c
 	@python3 $(PYTHONDIR)/mmap_conv.py --type h $(CONFIGDIR)/$(BOARD)/memmap.py $(BUILDDIR)/u-boot/include/cvi_board_memmap.h
+ifeq ($(GADGET_YAML),)
 	@python3 $(PYTHONDIR)/mkcvipart.py $(CONFIGDIR)/$(BOARD)/$(PARTITION_FILE) $(BUILDDIR)/u-boot/include/
+else
+	@python3 $(PYTHONDIR)/mkcvipart.py $(GADGET_YAML) $(BUILDDIR)/u-boot/include
+endif
 	@python3 $(PYTHONDIR)/mk_imgHeader.py $(CONFIGDIR)/$(BOARD)/$(PARTITION_FILE) $(BUILDDIR)/u-boot/include/ 
 	@touch $@
 
@@ -79,15 +91,23 @@ $(BUILDDIR)/uboot-compile-stamp: $(BUILDDIR)/uboot-prepare-configure-stamp
 	@cd $(BUILDDIR)/u-boot/ && $(MAKE) -j$(NPROCS) BOARD=$(CHIP) CONFIG_USE_DEFAULT_ENV=y STORAGE_TYPE=$(STORAGE_TYPE) CHIP=$(UBOOT_CHIP) CVIBOARD=$(UBOOT_BOARD) CROSS_COMPILE=$(CROSS_COMPILE) u-boot-initial-env
 	@cp $(BUILDDIR)/u-boot/u-boot.bin $(BUILDDIR)
 	@cp $(BUILDDIR)/u-boot/u-boot.dtb $(BUILDDIR)
-	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(BUILDDIR)
+ifneq ($(DISTRO_BOOTPART),)
+	@echo "distro_bootpart=$(DISTRO_BOOTPART)" >> $(BUILDDIR)/u-boot/u-boot-initial-env
+else
+ifneq ($(GADGET_YAML),)
+	@python3 $(PYTHONDIR)/gadget.py $(GADGET_YAML) $(BUILDDIR)/u-boot/u-boot-initial-env
+endif
+endif
 	@mkdir -p $(DISTDIR)
 ifeq ($(STORAGE_TYPE),emmc)
-	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(DISTDIR)/u-boot-initial-env-emmc
-	@mkenvimage -s 0x20000 -o $(DISTDIR)/uboot-emmc.env $(BUILDDIR)/u-boot-initial-env
+	@mkdir -p $(DISTDIR)/emmc
+	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(DISTDIR)/emmc/u-boot-initial-env
+	@mkenvimage -s 0x20000 -o $(DISTDIR)/emmc/uboot.env $(DISTDIR)/emmc/u-boot-initial-env
 else
 	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(DISTDIR)/u-boot-initial-env
 	@mkenvimage -s 0x20000 -o $(DISTDIR)/uboot.env $(DISTDIR)/u-boot-initial-env
 endif
+	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(BUILDDIR)
 	@touch $@
 
 uboot-prep: $(BUILDDIR)/uboot-prepare-configure-stamp
@@ -168,13 +188,51 @@ fsbl-clean:
 	@rm -rf $(BUILDDIR)/fsbl
 	@rm -f $(BUILDDIR)/fsbl-*-stamp
 
-clean: opensbi-clean uboot-clean fsbl-clean
+duo:
+	$(MAKE) BOARD=duo fsbl
+
+duo256:
+	$(MAKE) BOARD=duo256 fsbl
+
+duos:
+	$(MAKE) BOARD=duos fsbl
+
+duos-emmc:
+	$(MAKE) BOARD=duos-emmc fsbl
+
+licheervnano:
+	$(MAKE) BOARD=licheervnano fsbl
+
+prep-gadget:
+	$(MAKE) BOARD=$(BOARD) GADGET_YAML=$(CONFIGDIR)/common/gadget.yaml fsbl
+	@mkdir -p $(INSTALLDIR)/meta
+	@cp $(CONFIGDIR)/common/cloud-init/* $(INSTALLDIR)/
+	@cp $(CONFIGDIR)/common/gadget.yaml $(INSTALLDIR)/meta/
+	@cp $(CONFIGDIR)/$(BOARD)/snap.yaml $(INSTALLDIR)/meta/snap.yaml
+	@cp $(DISTDIR)/fip.bin $(DISTDIR)/u-boot-initial-env $(DISTDIR)/uboot.env $(INSTALLDIR)/
+
+duo-gadget: BOARD=duo
+duo-gadget: prep-gadget
+
+duo256-gadget: BOARD=duo256
+duo256-gadget: prep-gadget
+
+duos-gadget: BOARD=duos
+duos-gadget: prep-gadget
+
+clean:
 	@rm -rf $(BUILDDIR)
 
 distclean: clean
 	@test -d /dist && rm -rf /dist || true
 	@test -d $(PWD)/dist && rm -rf $(PWD)/dist || true
+	@test -d $(INSTALLDIR) && rm -rf $(INSTALLDIR)
 
-
-
-.PHONY: clean distclean opensbi uboot fsbl fsbl-clean uboot-clean opensbi-clean
+.PHONY: clean distclean \
+	duo duo-gadget \
+	duo256 duo256-gadget \
+	duos duos-emmc duos-gadget duos-emmc-gadget \
+	fsbl fsbl-clean fsbl-prep \
+	opensbi opensbi-clean opensbi-prep \
+	uboot uboot-clean uboot-prep \
+	prep-gadget

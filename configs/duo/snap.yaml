@@ -1,0 +1,31 @@
+name: milkv-duo-classic
+version: '0.1'
+summary: An Ubuntu Classic gadget snap for the RISC-V Milk-V Duo (64M)
+description: |
+  This snap provides the U-boot binaries for booting the RISC-V
+  Milk-V Duo (64M) single-board computer.
+
+  This snap is designed for building Ubuntu Classic images using
+    ubuntu-image classic
+
+  Additionally it includes the gadget.yaml which defines the partition
+  layout. This mirrors the genimage layout from the source repo.
+
+  WARNING: Ubuntu will not actually run properly on the 64MB Duo. 
+  These files are provided for completeness with the rest of the Duo series.
+license: Beerware AND BSD-2-Clause AND BSD-3-Clause AND CC-BY-SA-3.0 AND CC-BY-SA-4.0
+  AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.1 AND MIT
+type: gadget
+architectures:
+- riscv64
+base: core24
+confinement: strict
+grade: stable
+environment:
+  LD_LIBRARY_PATH: ${SNAP_LIBRARY_PATH}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  PATH: $SNAP/usr/sbin:$SNAP/usr/bin:$SNAP/sbin:$SNAP/bin:$PATH
+links:
+  issues:
+  - https://github.com/queenkjuul/milkv-bootloader/issues
+  website:
+  - https://github.com/queenkjuul/milkv-bootloader

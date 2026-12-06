@@ -1,19 +1,17 @@
-# Bootloader for the Milk-V Duo Series
+# Bootloaders for the Milk-V Duo series
 
-This repo contains scripts for building the bootloader binaries for Milk-V Duo series SBCs. This means:
+This repo exists to be a one-stop-shop for building bootloader binaries targeting the Milk-V Duo series of SBCs (64M/256M/S). It originated as a fork of [sophgo-sg200x-debian by @Fishwaldo](https://github.com/fishwaldo/sophgo-sg200x-debian) but in the default and main branches, everything except the bootloader code has been stripped out completely. Additionally, the `licheervnano` is no longer directly supported, as I have no hardware to test, though in theory the build target should still work.
 
-1. Fetching the vendor sources for [OpenSBI](https://github.com/sophgo/opensbi/tree/sg200x-dev), [U-Boot](https://github.com/sophgo/u-boot-2021.10/), and the [First-Stage Bootloader (FSBL)](https://github.com/sophgo/fsbl)
-2. Applying necessary patches, including:
-   - Fixes for building the entire FSBL with a modern GCC toolchain
-   - U-Boot environment save/load from @Fishwaldo
-   - U-Boot distroboot enablement, originally from @Fishwaldo and updated by Armbian
-3. Building all 3 into a `fip.bin` and accompanying `uboot.env`
+A selection of patches originating from Armbian, @Fishwaldo, and myself provide several advantages over the vendor-provided builds:
 
-## History and Branches
+- Compatibility with the standard GCC compiler toolchain
+- U-Boot distroboot mode (auto-boots a bootable-flagged partition with a user-friendly menu)
+- Default (and configurable) CPU0 overclock (1050MHz default, 850MHz selectable)
+- Compatibility with mainline Linux device-tree filenames
 
-This is repo is a fork from [`sophgo-sg200x-debian`](https://github.com/fishwaldo/sophgo-sg200x-debian), but makes drastic deletions to remove the legacy kernel and debian packaging steps.
+## Building the Bootloader
 
-Some of the original repo is preserved here in the following branches:
+It is now possible to build the bootloaders natively on Ubuntu 22.04 without using Docker. Install the `gcc-riscv64-linux-gnu` package, and ensure that you have the rest of the prerequisites listed in [the Dockerfile,](./scripts/Dockerfile) though most will be installed by default on an Ubuntu system.
 
 - `master` is @Fishwaldo's master branch as-is
 - `legacy-duo` applies only changes to bring `master` working with the up to date vendor sources, add the Duo 64M as a bootloader target, and enable building outside of Docker with a modern GCC toolchain
@@ -29,7 +27,7 @@ https://docs.u-boot-project.org/en/v2026.07/board/sophgo/licheerv_nano.html
 
 Patched to work with "modern" toolchains but only specifically tested (so far) on Ubuntu 22.04 (GCC 11) and Debian 13 (trixie) (GCC 14).
 
-You need:
+You need these Debian prerequisites (or your distro's equivalents):
 
 - `gcc-riscv64-linux-gnu`
 - `git`
@@ -39,43 +37,69 @@ You need:
 - `bison`
 - `flex`
 
-For Ubuntu Gadget Snap support, you also need:
-
-- `yq`
-
 There are a handful of options:
 
 ```shell
-BOARD=duos|duo256|duo # | licheervnano is untested; required
-OVERDRIVE=y|n # default y, 1050MHz vs 850MHz
-STORAGE_TYPE=sd|emmc # default sd, only valid for duos
-GADGET_YAML=/path/to/gadget.yaml # WIP, use gadget snap partition layout for u-boot env
-CROSS_COMPILE=/path/to/riscv64-linux-gnu- # default is riscv64-linux-gnu-
-                                          # assumes the standard GCC riscv64 toolchain is in PATH. Set your own prefix as necessary.
+BOARD=duos|duo256|duo   # | licheervnano is untested; required
+OVERDRIVE=y|n           # default y, 1050MHz vs 850MHz
+STORAGE_TYPE=sd|emmc    # default sd, only valid for duos
 
-BUILDDIR=/path/to/build # default is /builder/build in Docker, and $PWD/build otherwise. 
-                        # BUILDDIR is where sources are downloaded and intermediate binaries are kept
-DISTDIR=/path/to/dist # default is /dist/$BOARD in Docker and $PWD/dist/$BOARD/ otherwise.
-                      # DISTDIR is where the final product files are placed: fip.bin, uboot.env, u-boot-initial-env
-# You can override which git branch/commit to check out for each vendor source repo with:
-UBOOT_REF
+GADGET_YAML=/path/to/gadget.yaml  # optional:
+                                  # Use gadget snap partition layout for u-boot env. 
+                                  # If omitted, uses configs/board/partition.xml
+
+DISTRO_BOOTPART=p # number, optional; 
+                  # if omitted, it stays undefined, and you should 
+                  # mark a partition as bootable yourself
+                  # UNLESS using gadget.yaml, in which case
+                  # it gets set to the root partition from gadget.yaml
+
+CROSS_COMPILE=riscv64-compiler-prefix- # default is riscv64-linux-gnu-
+
+BUILDDIR=/path/to/build # default is $PWD/build 
+                        # BUILDDIR is where sources are downloaded 
+                        # and intermediate binaries are kept
+DISTDIR=/path/to/dist   # default is $PWD/dist/$BOARD
+                        # DISTDIR is where the final product files are placed: 
+                        # fip.bin, uboot.env, u-boot-initial-env
+
+# You can override the get fetch step with:
+UBOOT_SRC # git url
+UBOOT_REF # git ref (branch/commit/tag)
+SBI_SRC
 SBI_REF
+FSBL_SRC
 FSBL_REF
 ```
 
-and a handful of targets:
+If you prefer to use Docker, you still can:
 
 ```shell
+# build the fsbl for a given board
+make [OPTIONS...] duo
+make [OPTIONS...] duo256
+make [OPTIONS...] duos
+make [OPTIONS...] duos-emmc
+# build the Ubuntu Gadget Snap for a given board
+make duo-gadget               
+make duo256-gadget
+make duos-gadget
+# remove files
+make distclean                # remove everything, including built binaries
+make clean                    # remove everything except built binaries
+
+# build things individually
 make BOARD=... [OPTIONS...] fsbl
-make BOARD=... distclean      # remove everything for BOARD, including built binaries
-make BOARD=... clean          # remove everything for BOARD except built binaries
 make BOARD=... fsbl           # builds everything into a fip.bin
 make BOARD=... uboot          # build only u-boot for BOARD
 make BOARD=... opensbi        # build only OpenSBI for BOARD
+# remove things individually
 make BOARD=... fsbl-clean     # remove fsbl sources+artifacts
 make BOARD=... opensbi-clean  # remove opensbi sources+artifacts
 make BOARD=... uboot-clean    # remove u-boot sources+artifacts
 ```
+
+Output is copied to `./dist/$BOARD` unless `DISTDIR` is set otherwise. Gadget targets build the gadget snap directly into `./install` as expected by `ubuntu-image`.
 
 ### Docker
 
@@ -90,12 +114,16 @@ docker --rm -v $PWD:/builder builder make BOARD=duo256 fsbl
 
 ## A Word on Partitions
 
-The bootloader wants to know the intended partition layout at build time. The patches here enable U-Boot distroboot, which does not have any strict partition layout requirements: it will search for a partition marked as bootable, and load the boot menu from there. Thus it is not actually strictly necessary for this information to be present at build time. If no partition is marked as bootable, though, the boot will fail. You can instead provide a `distro_bootpart` environment variable to set a fixed boot partition number when no bootable partition is present. Add the value to `u-boot-initial-env` after a build and rebuild the environment:
-
-```shell
-cd dist/BOARD
-echo "distro_bootpart=2" >> u-boot-initial-env
-mkenvimage -s 0x20000 -o uboot.env u-boot-initial-env
-```
+The bootloader wants to know the intended partition layout at build time. The patches here enable U-Boot distroboot, which does not have any strict partition layout requirements: it will search for a partition marked as bootable, and load the boot menu from there. Thus it is not actually strictly necessary for this information to be present at build time. If no partition is marked as bootable, though, the boot will fail. You can instead provide a `DISTRO_BOOTPART` make variable to set a fixed boot partition number when no bootable partition is present.
 
 You can edit the `partition.xml` file for each board before building to define an alternate partition layout. Alternatively, you can provide an Ubuntu `gadget.yaml` (using the `GADGET_YAML` make var) which defines a partition layout. During the build, `partition.xml`/`gadget.yaml` will be used to define the default kernel `root=` argument but not the `distro_bootpart` variable.
+
+## U-Boot Environment
+
+To update the U-Boot environment, edit `/boot/firmware/u-boot-initial-env` as necessary, then run:
+
+```shell
+mkenvimage -s 0x20000 -o /boot/firmware/uboot.env /boot/firmware/u-boot-initial-env
+```
+
+Or you can do this on the build system before building your disk image using the dist/u-boot-initial-env file instead.
