@@ -11,6 +11,7 @@ PWD ?= $(shell pwd)
 
 SCRIPTDIR := $(shell if test -d /builder; then echo "/builder"; else echo "$(PWD)/scripts"; fi)
 BUILDDIR ?= $(shell if test -d /build; then echo "/build"; else echo "$(PWD)/build"; fi)
+DISTDIR ?= $(shell if test -d /dist; then echo "/dist/$(BOARD)"; else echo "$(PWD)/dist"; fi)/$(BOARD)
 CONFIGDIR := $(shell if test -d /configs; then echo "/configs"; else echo "$(PWD)/configs"; fi)
 SCRIPTDIR := $(PWD)/scripts
 BUILDDIR ?= $(PWD)/build
@@ -76,6 +77,14 @@ $(BUILDDIR)/uboot-compile-stamp: $(BUILDDIR)/uboot-prepare-configure-stamp
 	@cp $(BUILDDIR)/u-boot/u-boot.bin $(BUILDDIR)
 	@cp $(BUILDDIR)/u-boot/u-boot.dtb $(BUILDDIR)
 	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(BUILDDIR)
+	@mkdir -p $(DISTDIR)
+ifeq ($(STORAGE_TYPE),emmc)
+	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(DISTDIR)/u-boot-initial-env-emmc
+	@mkenvimage -s 0x20000 -o $(DISTDIR)/uboot-emmc.env $(BUILDDIR)/u-boot-initial-env
+else
+	@cp $(BUILDDIR)/u-boot/u-boot-initial-env $(DISTDIR)/u-boot-initial-env
+	@mkenvimage -s 0x20000 -o $(DISTDIR)/uboot.env $(DISTDIR)/u-boot-initial-env
+endif
 	@touch $@
 
 uboot-prep: $(BUILDDIR)/uboot-prepare-configure-stamp
@@ -140,7 +149,15 @@ else
     CROSS_COMPILE=$(CROSS_COMPILE)
 endif
 	@cp $(BUILDDIR)/fsbl/build/$(CHIP)/fip.bin $(BUILDDIR)
+	@mkdir -p $(DISTDIR)
+ifeq ($(STORAGE_TYPE),emmc)
+	@cp $(BUILDDIR)/fsbl/build/$(CHIP)/fip.bin $(DISTDIR)/fip-emmc.bin
+else
+	@cp $(BUILDDIR)/fsbl/build/$(CHIP)/fip.bin $(DISTDIR)/fip.bin
+endif
 	@touch $@
+
+fsbl-prep: $(BUILDDIR)/fsbl-prepare-patch-stamp
 
 fsbl: $(BUILDDIR)/fsbl-compile-stamp
 
@@ -149,5 +166,12 @@ fsbl-clean:
 	@rm -f $(BUILDDIR)/fsbl-*-stamp
 
 clean: opensbi-clean uboot-clean fsbl-clean
+	@rm -rf $(BUILDDIR)
 
-.PHONY: clean opensbi uboot fsbl fsbl-clean uboot-clean opensbi-clean
+distclean: clean
+	@test -d /dist && rm -rf /dist || true
+	@test -d $(PWD)/dist && rm -rf $(PWD)/dist || true
+
+
+
+.PHONY: clean distclean opensbi uboot fsbl fsbl-clean uboot-clean opensbi-clean
