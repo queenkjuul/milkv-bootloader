@@ -1,1 +1,4 @@
-docker build -t builder -f scripts/Dockerfile .
+DIR=$PWD
+cd scripts
+docker build -t builder .
+cd $DIR
