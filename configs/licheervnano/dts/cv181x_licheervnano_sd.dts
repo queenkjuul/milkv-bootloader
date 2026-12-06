@@ -1,8 +1,8 @@
 /dts-v1/;
-#include "sg200x_base_riscv.dtsi"
-#include "sg200x_asic_qfn.dtsi"
-#include "sg200x_asic_sd.dtsi"
-#include "sg200x_default_memmap.dtsi"
+#include "cv181x_base_riscv.dtsi"
+#include "cv181x_asic_qfn.dtsi"
+#include "cv181x_asic_sd.dtsi"
+#include "cv181x_default_memmap.dtsi"
 
 #include <dt-bindings/input/linux-event-codes.h>
 #include <dt-bindings/gpio/gpio.h>
@@ -111,7 +111,7 @@
         };
 #ifndef __UBOOT__        
         mbox: mbox@0x01900000 {
-                compatible = "cvitek,sg200x-mailbox";
+                compatible = "cvitek,cv181x-mailbox";
 		reg = <0x0 0x01900000 0x0 0x1000>;
 		reg-names = "mailbox";
                 interrupts	= <101 IRQ_TYPE_LEVEL_HIGH>;
