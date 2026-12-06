@@ -18,8 +18,11 @@ BUILDDIR ?= $(PWD)/build
 CONFIGDIR := $(PWD)/configs
 PYTHONDIR := $(SCRIPTDIR)/python
 
+UBOOT_SRC ?= https://github.com/sophgo/u-boot-2021.10.git
 UBOOT_REF ?= 4da11f6bb3
+SBI_SRC ?= -b sg200x-dev https://github.com/sophgo/opensbi.git
 SBI_REF ?= 6766e9cc
+FSBL_SRC ?= -b sg200x-dev https://github.com/sophgo/fsbl.git
 FSBL_REF ?= 5a80c12
 
 CROSS_COMPILE ?= riscv64-linux-gnu-
@@ -46,7 +49,7 @@ NPROCS := $(shell nproc)
 $(BUILDDIR)/uboot-prepare-checkout-stamp:
 	@echo "$(COLOUR_GREEN)Checking out U-Boot for $(BOARD)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
-	@git clone --depth 20 https://github.com/sophgo/u-boot-2021.10.git $(BUILDDIR)/u-boot
+	@git clone $(UBOOT_SRC) $(BUILDDIR)/u-boot
 	@cd $(BUILDDIR)/u-boot && git checkout $(UBOOT_REF)
 	@touch $@
 
@@ -99,7 +102,7 @@ uboot-clean:
 $(BUILDDIR)/opensbi-prepare-checkout-stamp:
 	@echo "$(COLOUR_GREEN)Checking out OpenSBI for $(BOARD)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
-	@git clone -b sg200x-dev https://github.com/sophgo/opensbi.git $(BUILDDIR)/opensbi
+	@git clone $(SBI_SRC) $(BUILDDIR)/opensbi
 	@cd $(BUILDDIR)/opensbi && git checkout $(SBI_REF)
 	@touch $@
 
@@ -127,7 +130,7 @@ opensbi-clean:
 $(BUILDDIR)/fsbl-prepare-checkout-stamp:
 	@echo "$(COLOUR_GREEN)Checking out FSBL for $(BOARD)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
-	@git clone -b sg200x-dev https://github.com/sophgo/fsbl.git $(BUILDDIR)/fsbl
+	@git clone $(FSBL_SRC) $(BUILDDIR)/fsbl
 	@cd $(BUILDDIR)/fsbl && git checkout $(FSBL_REF)
 	@touch $@
 
