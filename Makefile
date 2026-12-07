@@ -21,8 +21,8 @@ INSTALLDIR := $(PWD)/install
 
 UBOOT_SRC ?= https://github.com/sophgo/u-boot-2021.10.git
 UBOOT_REF ?= 4da11f6bb3
-SBI_SRC ?= -b sg200x-dev https://github.com/sophgo/opensbi.git
-SBI_REF ?= 6766e9cc
+SBI_SRC ?= https://github.com/riscv-software-src/opensbi.git
+SBI_REF ?= v1.9
 FSBL_SRC ?= -b sg200x-dev https://github.com/sophgo/fsbl.git
 FSBL_REF ?= 5a80c12
 
@@ -134,7 +134,7 @@ $(BUILDDIR)/opensbi-prepare-patch-stamp: $(BUILDDIR)/opensbi-prepare-checkout-st
 
 $(BUILDDIR)/opensbi-compile-stamp: $(BUILDDIR)/opensbi-prepare-patch-stamp $(BUILDDIR)/uboot-compile-stamp
 	@echo "$(COLOUR_GREEN)Building OpenSBI for $(BOARD)$(END_COLOUR)"
-	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make PLATFORM=generic CHIP_ARCH=$(shell echo $(CHIP) | tr  '[:lower:]' '[:upper:]') OPENSBI_PATH=$(BUILDDIR)/opensbi FW_FDT_PATH=$(BUILDDIR)/u-boot.dtb
+	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make PLATFORM=generic OPENSBI_PATH=$(BUILDDIR)/opensbi FW_FDT_PATH=$(CONFIGDIR)/$(BOARD)/dts/sbi.dtb
 	@cp $(BUILDDIR)/opensbi/build/platform/generic/firmware/fw_dynamic.bin $(BUILDDIR) 
 	@touch $@
 
