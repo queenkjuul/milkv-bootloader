@@ -1,7 +1,5 @@
 CHIP=cv181x
 STORAGE_TYPE?=sd
-UBOOT_CHIP=sg2000
-UBOOT_BOARD=milkv_duos_musl_riscv64_$(STORAGE_TYPE)
 BOOT_CPU=riscv
 ARCH=riscv
 DDR_CFG=ddr3_1866_x16

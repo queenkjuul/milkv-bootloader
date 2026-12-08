@@ -19,11 +19,14 @@ BUILDDIR ?= $(PWD)/build
 DISTDIR ?= $(PWD)/dist/$(TARGET)
 INSTALLDIR := $(PWD)/install
 
-UBOOT_SRC ?= https://github.com/sophgo/u-boot-2021.10.git
-UBOOT_REF ?= 4da11f6bb3
+UBOOT_SRC ?= https://github.com/u-boot/u-boot.git
+UBOOT_TAG ?= v2026.10
+UBOOT_REF ?= 
 SBI_SRC ?= https://github.com/riscv-software-src/opensbi.git
-SBI_REF ?= v1.9
+SBI_TAG ?= v1.9
+SBI_REF ?=
 FSBL_SRC ?= -b sg200x-dev https://github.com/sophgo/fsbl.git
+FSBL_TAG ?=
 FSBL_REF ?= 5a80c12
 
 CROSS_COMPILE ?= riscv64-linux-gnu-
@@ -42,9 +45,19 @@ include $(CONFIGDIR)/$(TARGET)/settings.mk
 else
 $(error $(red)Target $(TARGET) not supported$(reset))
 endif
+ifeq ($(TARGET),duo)
+DEFCONFIG = milkv_duo_defconfig
+else ifeq ($(TARGET),duo256)
+DEFCONFIG = milkv_duo_256m_defconfig
+else ifeq ($(TARGET),duos)
+DEFCONFIG = milkv_duos_defconfig
+else ifeq ($(target),licheervnano)
+DEFCONFIG = sipeed_licheerv_nano_defconfig
+endif
 
 $(info $(blue)Target: $(TARGET)$(reset))
 $(info $(blue)Storage: $(STORAGE_TYPE)$(reset))
+$(info $(blue)U-Boot Config: $(DEFCONFIG)$(reset))
 
 $(shell mkdir -p $(BUILDDIR) $(DISTDIR))
 ifneq ($(GADGET_YAML),)
@@ -58,8 +71,14 @@ NPROCS := $(shell nproc)
 $(BUILDDIR)/uboot-prepare-checkout-stamp:
 	@echo "$(COLOUR_GREEN)Checking out U-Boot for $(TARGET)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
+ifeq ($(UBOOT_TAG),)
 	@git clone $(UBOOT_SRC) $(BUILDDIR)/u-boot
+else
+	@git clone --depth 1 --branch $(UBOOT_TAG) $(UBOOT_SRC) $(BUILDDIR)/u-boot
+endif
+ifneq ($(UBOOT_REF),)
 	@cd $(BUILDDIR)/u-boot && git checkout $(UBOOT_REF)
+endif
 	@touch $@
 
 $(BUILDDIR)/uboot-prepare-patch-stamp: $(BUILDDIR)/uboot-prepare-checkout-stamp
@@ -74,16 +93,12 @@ $(BUILDDIR)/uboot-prepare-configure-stamp: $(BUILDDIR)/uboot-prepare-patch-stamp
 
 $(BUILDDIR)/uboot-compile-stamp: $(BUILDDIR)/uboot-prepare-configure-stamp
 	@echo "$(COLOUR_GREEN)Building U-Boot for $(TARGET)$(END_COLOUR)"
-	@cd $(BUILDDIR)/u-boot/ && $(MAKE) -j$(NPROCS) BOARD=$(CHIP) CONFIG_USE_DEFAULT_ENV=y STORAGE_TYPE=$(STORAGE_TYPE) CHIP=$(UBOOT_CHIP) CVIBOARD=$(UBOOT_BOARD) CROSS_COMPILE=$(CROSS_COMPILE)
-	@cd $(BUILDDIR)/u-boot/ && $(MAKE) -j$(NPROCS) BOARD=$(CHIP) CONFIG_USE_DEFAULT_ENV=y STORAGE_TYPE=$(STORAGE_TYPE) CHIP=$(UBOOT_CHIP) CVIBOARD=$(UBOOT_BOARD) CROSS_COMPILE=$(CROSS_COMPILE) u-boot-initial-env
+	@cd $(BUILDDIR)/u-boot && $(MAKE) CROSS_COMPILE=$(CROSS_COMPILE)
+	@cd $(BUILDDIR)/u-boot && $(MAKE) CROSS_COMPILE=$(CROSS_COMPILE) u-boot-initial-env
 	@cp $(BUILDDIR)/u-boot/u-boot.bin $(BUILDDIR)
 	@cp $(BUILDDIR)/u-boot/u-boot.dtb $(BUILDDIR)
 ifneq ($(DISTRO_BOOTPART),)
 	@echo "distro_bootpart=$(DISTRO_BOOTPART)" >> $(BUILDDIR)/u-boot/u-boot-initial-env
-else
-ifneq ($(GADGET_YAML),)
-	@python3 $(PYTHONDIR)/gadget.py $(GADGET_YAML) $(BUILDDIR)/u-boot/u-boot-initial-env
-endif
 endif
 	@mkdir -p $(DISTDIR)
 ifeq ($(STORAGE_TYPE),emmc)

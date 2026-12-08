@@ -2,16 +2,11 @@
 
 This repo exists to be a one-stop-shop for building bootloader binaries targeting the Milk-V Duo series of SBCs (64M/256M/S). It originated as a fork of [sophgo-sg200x-debian by @Fishwaldo](https://github.com/fishwaldo/sophgo-sg200x-debian) but in the default and main branches, everything except the bootloader code has been stripped out completely. Additionally, the `licheervnano` is no longer directly supported, as I have no hardware to test, though in theory the build target should still work.
 
-A selection of patches originating from Armbian, @Fishwaldo, and myself provide several advantages over the vendor-provided builds:
+This branch pulls only the mainline upstream sources for OpenSBI and U-Boot when building for Duo or Duo 256M. For Duo S, the pending patches from the U-Boot mailing list (as of December 2026) are applied to enable Duo S support.
 
-- Compatibility with the standard GCC compiler toolchain
-- U-Boot distroboot mode (auto-boots a bootable-flagged partition with a user-friendly menu)
-- Default (and configurable) CPU0 overclock (1050MHz default, 850MHz selectable)
-- Compatibility with mainline Linux device-tree filenames
+As for the vendor-supplied FSBL, a selection of patches originating from Armbian (@lukaszsobala), @Fishwaldo, and myself are applied that allow the FSBL to build with a modern GCC toolchain (tested on Ubuntu 22.04 and Debian 13 (trixie)).
 
-## Building the Bootloader
-
-It is now possible to build the bootloaders natively on Ubuntu 22.04 without using Docker. Install the `gcc-riscv64-linux-gnu` package, and ensure that you have the rest of the prerequisites listed in [the Dockerfile,](./scripts/Dockerfile) though most will be installed by default on an Ubuntu system.
+## Branches and History
 
 - `master` is @Fishwaldo's master branch as-is
 - `legacy-duo` applies only changes to bring `master` working with the up to date vendor sources, add the Duo 64M as a bootloader target, and enable building outside of Docker with a modern GCC toolchain
@@ -40,13 +35,12 @@ You need these Debian prerequisites (or your distro's equivalents):
 There are a handful of options:
 
 ```shell
-BOARD=duos|duo256|duo   # | licheervnano is untested; required
+TARGET=duos|duo256|duo  # | licheervnano is untested; required
 OVERDRIVE=y|n           # default y, 1050MHz vs 850MHz
 STORAGE_TYPE=sd|emmc    # default sd, only valid for duos
 
 GADGET_YAML=/path/to/gadget.yaml  # optional:
-                                  # Use gadget snap partition layout for u-boot env. 
-                                  # If omitted, uses configs/board/partition.xml
+                                  # Use gadget snap partition layout for u-boot env.
 
 DISTRO_BOOTPART=p # number, optional; 
                   # if omitted, it stays undefined, and you should 
@@ -59,16 +53,21 @@ CROSS_COMPILE=riscv64-compiler-prefix- # default is riscv64-linux-gnu-
 BUILDDIR=/path/to/build # default is $PWD/build 
                         # BUILDDIR is where sources are downloaded 
                         # and intermediate binaries are kept
-DISTDIR=/path/to/dist   # default is $PWD/dist/$BOARD
+DISTDIR=/path/to/dist   # default is $PWD/dist/$TARGET
                         # DISTDIR is where the final product files are placed: 
                         # fip.bin, uboot.env, u-boot-initial-env
 
 # You can override the get fetch step with:
-UBOOT_SRC # git url
-UBOOT_REF # git ref (branch/commit/tag)
-SBI_SRC
+UBOOT_SRC # git url; default github.com/u-boot/u-boot.git
+UBOOT_TAG # git tag or branch, optional;
+          # Only the provided tag/branch will be cloned
+UBOOT_REF # git ref (branch/commit/tag), optional;
+          # checked out after clone
+SBI_SRC   # default github.com/opensbi/opensbi.git
+SBI_TAG
 SBI_REF
-FSBL_SRC
+FSBL_SRC  # github.com/sophgo/fsbl.git
+FSBL_TAG
 FSBL_REF
 ```
 
@@ -89,27 +88,27 @@ make distclean                # remove everything, including built binaries
 make clean                    # remove everything except built binaries
 
 # build things individually
-make BOARD=... [OPTIONS...] fsbl
-make BOARD=... fsbl           # builds everything into a fip.bin
-make BOARD=... uboot          # build only u-boot for BOARD
-make BOARD=... opensbi        # build only OpenSBI for BOARD
+make TARGET=... [OPTIONS...] fsbl
+make TARGET=... fsbl           # builds everything into a fip.bin
+make TARGET=... uboot          # build only u-boot for TARGET
+make TARGET=... opensbi        # build only OpenSBI for TARGET
 # remove things individually
-make BOARD=... fsbl-clean     # remove fsbl sources+artifacts
-make BOARD=... opensbi-clean  # remove opensbi sources+artifacts
-make BOARD=... uboot-clean    # remove u-boot sources+artifacts
+make TARGET=... fsbl-clean     # remove fsbl sources+artifacts
+make TARGET=... opensbi-clean  # remove opensbi sources+artifacts
+make TARGET=... uboot-clean    # remove u-boot sources+artifacts
 ```
 
-Output is copied to `./dist/$BOARD` unless `DISTDIR` is set otherwise. Gadget targets build the gadget snap directly into `./install` as expected by `ubuntu-image`.
+Output is copied to `./dist/$TARGET` unless `DISTDIR` is set otherwise. Gadget targets build the gadget snap directly into `./install` as expected by `ubuntu-image`.
 
 ### Docker
 
 While the sources have been patched to work on modern toolchains, you may still want to use Docker. A Trixie-based image with all the prerequisites preinstalled is provided. You can use the cloud image `queenkjuul/milkv-bootloader-builder` or you can build a `builder` image locally with `./build_docker.sh`:
 
 ```shell
-docker --rm -v $PWD:/builder queenkjuul/milkv-bootloader-builder make BOARD=duo fsbl
+docker --rm -v $PWD:/builder queenkjuul/milkv-bootloader-builder make TARGET=duo fsbl
 # or
 ./build_docker.sh
-docker --rm -v $PWD:/builder builder make BOARD=duo256 fsbl
+docker --rm -v $PWD:/builder builder make TARGET=duo256 fsbl
 ```
 
 ## A Word on Partitions
