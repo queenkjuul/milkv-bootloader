@@ -16,7 +16,7 @@ PYTHONDIR := $(SCRIPTDIR)/python
 
 # output
 BUILDDIR ?= $(PWD)/build
-DISTDIR ?= $(PWD)/dist/$(BOARD)
+DISTDIR ?= $(PWD)/dist/$(TARGET)
 INSTALLDIR := $(PWD)/install
 
 UBOOT_SRC ?= https://github.com/sophgo/u-boot-2021.10.git
@@ -30,63 +30,50 @@ CROSS_COMPILE ?= riscv64-linux-gnu-
 
 OVERDRIVE ?= y
 
-include $(CONFIGDIR)/settings.mk
-
 BOARD_NOT_REQUIRED := clean distclean duo duo256 duos duos-emmc licheervnano duo-gadget duo256-gadget duos-gadget
 BOARD_REQUIRED := $(if $(MAKECMDGOALS),$(filter-out $(BOARD_NOT_REQUIRED),$(MAKECMDGOALS)),__default__)
 ifneq ($(BOARD_REQUIRED),)
-ifndef BOARD
-$(error $(red)BOARD is not set$(reset))
+ifndef TARGET
+$(error $(red)TARGET is not set$(reset))
 endif
 
-ifneq ("$(wildcard $(CONFIGDIR)/$(BOARD)/settings.mk)","")
-include $(CONFIGDIR)/$(BOARD)/settings.mk
+ifneq ("$(wildcard $(CONFIGDIR)/$(TARGET)/settings.mk)","")
+include $(CONFIGDIR)/$(TARGET)/settings.mk
 else
-$(error $(red)Board $(BOARD) not supported$(reset))
+$(error $(red)Target $(TARGET) not supported$(reset))
 endif
 
-$(info $(blue)Board: $(BOARD)$(reset))
+$(info $(blue)Target: $(TARGET)$(reset))
 $(info $(blue)Storage: $(STORAGE_TYPE)$(reset))
 
-$(shell mkdir -p $(BUILDDIR) $(DISTDIR) $(INSTALLDIR))
+$(shell mkdir -p $(BUILDDIR) $(DISTDIR))
+ifneq ($(GADGET_YAML),)
+$(shell mkdir -p $(INSTALLDIR))
+endif
 
 endif
 
 NPROCS := $(shell nproc)
 
 $(BUILDDIR)/uboot-prepare-checkout-stamp:
-	@echo "$(COLOUR_GREEN)Checking out U-Boot for $(BOARD)$(END_COLOUR)"
+	@echo "$(COLOUR_GREEN)Checking out U-Boot for $(TARGET)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
 	@git clone $(UBOOT_SRC) $(BUILDDIR)/u-boot
 	@cd $(BUILDDIR)/u-boot && git checkout $(UBOOT_REF)
 	@touch $@
 
 $(BUILDDIR)/uboot-prepare-patch-stamp: $(BUILDDIR)/uboot-prepare-checkout-stamp
-	@echo "$(COLOUR_GREEN)Patching U-Boot for $(BOARD)$(END_COLOUR)"
+	@echo "$(COLOUR_GREEN)Patching U-Boot for $(TARGET)$(END_COLOUR)"
 	@$(foreach file, $(wildcard $(CONFIGDIR)/common/patches/u-boot/*.patch), cd $(BUILDDIR)/u-boot && git apply --ignore-whitespace $(file) || exit 1;)
-	@$(foreach file, $(wildcard $(CONFIGDIR)/$(BOARD)/patches/u-boot/*.patch), cd $(BUILDDIR)/u-boot && git apply --ignore-whitespace $(file) || exit 1;)
-	@cp $(CONFIGDIR)/$(BOARD)/u-boot/defconfig $(BUILDDIR)/u-boot/configs/$(BOARD)_defconfig
-	@$(foreach file, $(wildcard $(CONFIGDIR)/common/dts/$(CHIP)/*), cp $(file) $(BUILDDIR)/u-boot/arch/riscv/dts/;)
-	@$(foreach file, $(wildcard $(CONFIGDIR)/common/dts/$(CHIP)_$(ARCH)/*), cp $(file) $(BUILDDIR)/u-boot/arch/riscv/dts/;)
-	@$(foreach file, $(wildcard $(CONFIGDIR)/$(BOARD)/dts/*), cp $(file) $(BUILDDIR)/u-boot/arch/riscv/dts/;)
-	@cp $(CONFIGDIR)/$(BOARD)/u-boot/cvitek.h $(BUILDDIR)/u-boot/include/cvitek.h
-	@cp $(CONFIGDIR)/$(BOARD)/u-boot/cvi_board_init.c $(BUILDDIR)/u-boot/board/cvitek/cvi_board_init.c
-	@python3 $(PYTHONDIR)/mmap_conv.py --type h $(CONFIGDIR)/$(BOARD)/memmap.py $(BUILDDIR)/u-boot/include/cvi_board_memmap.h
-ifeq ($(GADGET_YAML),)
-	@python3 $(PYTHONDIR)/mkcvipart.py $(CONFIGDIR)/$(BOARD)/$(PARTITION_FILE) $(BUILDDIR)/u-boot/include/
-else
-	@python3 $(PYTHONDIR)/mkcvipart.py $(GADGET_YAML) $(BUILDDIR)/u-boot/include
-endif
-	@python3 $(PYTHONDIR)/mk_imgHeader.py $(CONFIGDIR)/$(BOARD)/$(PARTITION_FILE) $(BUILDDIR)/u-boot/include/ 
+	@$(foreach file, $(wildcard $(CONFIGDIR)/$(TARGET)/patches/u-boot/*.patch), cd $(BUILDDIR)/u-boot && git apply --ignore-whitespace $(file) || exit 1;)
 	@touch $@
 
 $(BUILDDIR)/uboot-prepare-configure-stamp: $(BUILDDIR)/uboot-prepare-patch-stamp
-	@echo "$(COLOUR_GREEN)Configuring U-Boot for $(BOARD)$(END_COLOUR)"
-	@cd $(BUILDDIR)/u-boot/ && $(MAKE) -j$(NPROCS) BOARD=$(CHIP) CONFIG_USE_DEFAULT_ENV=y STORAGE_TYPE=$(STORAGE_TYPE) CHIP=$(UBOOT_CHIP) CVIBOARD=$(UBOOT_BOARD) CROSS_COMPILE=$(CROSS_COMPILE) $(BOARD)_defconfig
-	@touch $@
+	@echo "$(COLOUR_GREEN)Configuring U-Boot for $(TARGET)$(END_COLOUR)"
+	@cd $(BUILDDIR)/u-boot && $(MAKE) CROSS_COMPILE=$(CROSS_COMPILE) $(DEFCONFIG)
 
 $(BUILDDIR)/uboot-compile-stamp: $(BUILDDIR)/uboot-prepare-configure-stamp
-	@echo "$(COLOUR_GREEN)Building U-Boot for $(BOARD)$(END_COLOUR)"
+	@echo "$(COLOUR_GREEN)Building U-Boot for $(TARGET)$(END_COLOUR)"
 	@cd $(BUILDDIR)/u-boot/ && $(MAKE) -j$(NPROCS) BOARD=$(CHIP) CONFIG_USE_DEFAULT_ENV=y STORAGE_TYPE=$(STORAGE_TYPE) CHIP=$(UBOOT_CHIP) CVIBOARD=$(UBOOT_BOARD) CROSS_COMPILE=$(CROSS_COMPILE)
 	@cd $(BUILDDIR)/u-boot/ && $(MAKE) -j$(NPROCS) BOARD=$(CHIP) CONFIG_USE_DEFAULT_ENV=y STORAGE_TYPE=$(STORAGE_TYPE) CHIP=$(UBOOT_CHIP) CVIBOARD=$(UBOOT_BOARD) CROSS_COMPILE=$(CROSS_COMPILE) u-boot-initial-env
 	@cp $(BUILDDIR)/u-boot/u-boot.bin $(BUILDDIR)
@@ -120,21 +107,21 @@ uboot-clean:
 
 
 $(BUILDDIR)/opensbi-prepare-checkout-stamp:
-	@echo "$(COLOUR_GREEN)Checking out OpenSBI for $(BOARD)$(END_COLOUR)"
+	@echo "$(COLOUR_GREEN)Checking out OpenSBI for $(TARGET)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
 	@git clone $(SBI_SRC) $(BUILDDIR)/opensbi
 	@cd $(BUILDDIR)/opensbi && git checkout $(SBI_REF)
 	@touch $@
 
 $(BUILDDIR)/opensbi-prepare-patch-stamp: $(BUILDDIR)/opensbi-prepare-checkout-stamp
-	@echo "$(COLOUR_GREEN)Patching OpenSBI for $(BOARD)$(END_COLOUR)"
+	@echo "$(COLOUR_GREEN)Patching OpenSBI for $(TARGET)$(END_COLOUR)"
 	@$(foreach file, $(wildcard $(CONFIGDIR)/common/patches/opensbi/*.patch), cd $(BUILDDIR)/opensbi && git apply --ignore-whitespace $(file) || exit 1;)
-	@$(foreach file, $(wildcard $(CONFIGDIR)/$(BOARD)/patches/opensbi/*.patch), cd $(BUILDDIR)/opensbi && git apply --ignore-whitespace $(file) || exit 1;)
+	@$(foreach file, $(wildcard $(CONFIGDIR)/$(TARGET)/patches/opensbi/*.patch), cd $(BUILDDIR)/opensbi && git apply --ignore-whitespace $(file) || exit 1;)
 	@touch $@
 
 $(BUILDDIR)/opensbi-compile-stamp: $(BUILDDIR)/opensbi-prepare-patch-stamp $(BUILDDIR)/uboot-compile-stamp
-	@echo "$(COLOUR_GREEN)Building OpenSBI for $(BOARD)$(END_COLOUR)"
-	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make PLATFORM=generic OPENSBI_PATH=$(BUILDDIR)/opensbi FW_FDT_PATH=$(CONFIGDIR)/$(BOARD)/dts/sbi.dtb
+	@echo "$(COLOUR_GREEN)Building OpenSBI for $(TARGET)$(END_COLOUR)"
+	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make PLATFORM=generic OPENSBI_PATH=$(BUILDDIR)/opensbi FW_FDT_PATH=$(BUILDDIR)/u-boot.dtb
 	@cp $(BUILDDIR)/opensbi/build/platform/generic/firmware/fw_dynamic.bin $(BUILDDIR) 
 	@touch $@
 
@@ -148,23 +135,23 @@ opensbi-clean:
 
 
 $(BUILDDIR)/fsbl-prepare-checkout-stamp:
-	@echo "$(COLOUR_GREEN)Checking out FSBL for $(BOARD)$(END_COLOUR)"
+	@echo "$(COLOUR_GREEN)Checking out FSBL for $(TARGET)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
 	@git clone $(FSBL_SRC) $(BUILDDIR)/fsbl
 	@cd $(BUILDDIR)/fsbl && git checkout $(FSBL_REF)
 	@touch $@
 
-$(BUILDDIR)/fsbl-prepare-patch-stamp: $(BUILDDIR)/fsbl-prepare-checkout-stamp
-	@echo "$(COLOUR_GREEN)Patching FSBL for $(BOARD)$(END_COLOUR)"
+$(BUILDDIR)/fsbl-prepare-patch-stamp: $(BUILDDIR)/fsbl-prepare-checkout-stamp $(BUILDDIR)/opensbi-compile-stamp $(BUILDDIR)/uboot-compile-stamp
+	@echo "$(COLOUR_GREEN)Patching FSBL for $(TARGET)$(END_COLOUR)"
 	@$(foreach file, $(wildcard $(CONFIGDIR)/common/patches/fsbl/*.patch), cd $(BUILDDIR)/fsbl && git apply --ignore-whitespace $(file) || exit 1;)
-	@$(foreach file, $(wildcard $(CONFIGDIR)/$(BOARD)/patches/fsbl/*.patch), cd $(BUILDDIR)/fsbl && git apply --ignore-whitespace $(file) || exit 1;)
-	@python3 $(PYTHONDIR)/mmap_conv.py --type h $(CONFIGDIR)/$(BOARD)/memmap.py $(BUILDDIR)/fsbl/plat/$(CHIP)/include/cvi_board_memmap.h
+	@$(foreach file, $(wildcard $(CONFIGDIR)/$(TARGET)/patches/fsbl/*.patch), cd $(BUILDDIR)/fsbl && git apply --ignore-whitespace $(file) || exit 1;)
+	@python3 $(PYTHONDIR)/mmap_conv.py --type h $(CONFIGDIR)/$(TARGET)/memmap.py $(BUILDDIR)/fsbl/plat/$(CHIP)/include/cvi_board_memmap.h
 	@printf '\163\000\120\020\157\360\337\377' > $(BUILDDIR)/fsbl/blank.bin
 	@touch $@
 
 $(BUILDDIR)/fsbl-compile-stamp: $(BUILDDIR)/fsbl-prepare-patch-stamp $(BUILDDIR)/opensbi-compile-stamp $(BUILDDIR)/uboot-compile-stamp
 	@echo "$(COLOUR_GREEN)Building FSBL for $(BOARD)$(END_COLOUR)"
-ifeq ($(BOARD),duo)
+ifeq ($(TARGET),duo)
 	@cd $(BUILDDIR)/fsbl && OD_CLK_SEL=$(OVERDRIVE) $(MAKE) -j$(NPROCS) ARCH=$(ARCH) CHIP_ARCH=$(CHIP) BOOT_CPU=$(BOOT_CPU) DDR_CFG=$(DDR_CFG) RTOS_ENABLE_FREERTOS=y RTOS_DUMP_PRINT_SZ_IDX=17 BLCP_2ND_PATH=$(BUILDDIR)/fsbl/blank.bin LOADER_2ND_PATH=$(BUILDDIR)/u-boot.bin \
     CROSS_COMPILE=$(CROSS_COMPILE)
 else
@@ -189,35 +176,35 @@ fsbl-clean:
 	@rm -f $(BUILDDIR)/fsbl-*-stamp
 
 duo:
-	$(MAKE) BOARD=duo fsbl
+	$(MAKE) TARGET=duo fsbl
 
 duo256:
-	$(MAKE) BOARD=duo256 fsbl
+	$(MAKE) TARGET=duo256 fsbl
 
 duos:
-	$(MAKE) BOARD=duos fsbl
+	$(MAKE) TARGET=duos fsbl
 
 duos-emmc:
-	$(MAKE) BOARD=duos-emmc fsbl
+	$(MAKE) TARGET=duos-emmc fsbl
 
 licheervnano:
-	$(MAKE) BOARD=licheervnano fsbl
+	$(MAKE) TARGET=licheervnano fsbl
 
 prep-gadget:
-	$(MAKE) BOARD=$(BOARD) GADGET_YAML=$(CONFIGDIR)/common/gadget.yaml fsbl
+	$(MAKE) TARGET=$(TARGET) GADGET_YAML=$(CONFIGDIR)/common/gadget.yaml fsbl
 	@mkdir -p $(INSTALLDIR)/meta
 	@cp $(CONFIGDIR)/common/cloud-init/* $(INSTALLDIR)/
 	@cp $(CONFIGDIR)/common/gadget.yaml $(INSTALLDIR)/meta/
-	@cp $(CONFIGDIR)/$(BOARD)/snap.yaml $(INSTALLDIR)/meta/snap.yaml
+	@cp $(CONFIGDIR)/$(TARGET)/snap.yaml $(INSTALLDIR)/meta/snap.yaml
 	@cp $(DISTDIR)/fip.bin $(DISTDIR)/u-boot-initial-env $(DISTDIR)/uboot.env $(INSTALLDIR)/
 
-duo-gadget: BOARD=duo
+duo-gadget: TARGET=duo
 duo-gadget: prep-gadget
 
-duo256-gadget: BOARD=duo256
+duo256-gadget: TARGET=duo256
 duo256-gadget: prep-gadget
 
-duos-gadget: BOARD=duos
+duos-gadget: TARGET=duos
 duos-gadget: prep-gadget
 
 clean:
@@ -226,7 +213,7 @@ clean:
 distclean: clean
 	@test -d /dist && rm -rf /dist || true
 	@test -d $(PWD)/dist && rm -rf $(PWD)/dist || true
-	@test -d $(INSTALLDIR) && rm -rf $(INSTALLDIR)
+	@test -d $(INSTALLDIR) && rm -rf $(INSTALLDIR) || true
 
 .PHONY: clean distclean \
 	duo duo-gadget \
