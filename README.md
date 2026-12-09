@@ -4,7 +4,7 @@ This repo exists to be a one-stop-shop for building bootloader binaries targetin
 
 This branch pulls only the mainline upstream sources for OpenSBI and U-Boot when building for Duo or Duo 256M. For Duo S, the pending patches from the U-Boot mailing list (as of December 2026) are applied to enable Duo S support.
 
-As for the vendor-supplied FSBL, a selection of patches originating from Armbian (@lukaszsobala), @Fishwaldo, and myself are applied that allow the FSBL to build with a modern GCC toolchain (tested on Ubuntu 22.04 and Debian 13 (trixie)).
+Rather than build the FSBL from source, we simply use the pre-built FSBL from the vendor `fiptool` repo instead, as this is the method officially recommended in the U-Boot docs.
 
 ## Branches and History
 
@@ -66,9 +66,6 @@ UBOOT_REF # git ref (branch/commit/tag), optional;
 SBI_SRC   # default github.com/opensbi/opensbi.git
 SBI_TAG
 SBI_REF
-FSBL_SRC  # github.com/sophgo/fsbl.git
-FSBL_TAG
-FSBL_REF
 ```
 
 If you prefer to use Docker, you still can:
@@ -88,12 +85,12 @@ make distclean                # remove everything, including built binaries
 make clean                    # remove everything except built binaries
 
 # build things individually
-make TARGET=... [OPTIONS...] fsbl
-make TARGET=... fsbl           # builds everything into a fip.bin
+make TARGET=... [OPTIONS...] fip
+make TARGET=... fip            # builds everything into a fip.bin
 make TARGET=... uboot          # build only u-boot for TARGET
 make TARGET=... opensbi        # build only OpenSBI for TARGET
 # remove things individually
-make TARGET=... fsbl-clean     # remove fsbl sources+artifacts
+make TARGET=... fip-clean      # remove fiptool sources
 make TARGET=... opensbi-clean  # remove opensbi sources+artifacts
 make TARGET=... uboot-clean    # remove u-boot sources+artifacts
 ```
@@ -105,10 +102,10 @@ Output is copied to `./dist/$TARGET` unless `DISTDIR` is set otherwise. Gadget t
 While the sources have been patched to work on modern toolchains, you may still want to use Docker. A Trixie-based image with all the prerequisites preinstalled is provided. You can use the cloud image `queenkjuul/milkv-bootloader-builder` or you can build a `builder` image locally with `./build_docker.sh`:
 
 ```shell
-docker --rm -v $PWD:/builder queenkjuul/milkv-bootloader-builder make TARGET=duo fsbl
+docker --rm -v $PWD:/builder queenkjuul/milkv-bootloader-builder make TARGET=duo fip
 # or
 ./build_docker.sh
-docker --rm -v $PWD:/builder builder make TARGET=duo256 fsbl
+docker --rm -v $PWD:/builder builder make TARGET=duo256 fip
 ```
 
 ## A Word on Partitions

@@ -9,6 +9,10 @@ reset:=$(shell tput sgr0)
 
 PWD ?= $(shell pwd)
 
+TEXT_BASE ?= 2149580832 # 0x80200020 in decimal
+BOOT_DEV ?= mmc0:2
+ROOT_DEV ?= /dev/mmcblk0p2
+
 # input
 SCRIPTDIR := $(PWD)/scripts
 CONFIGDIR := $(PWD)/configs
@@ -24,14 +28,9 @@ UBOOT_TAG ?= v2026.10
 UBOOT_REF ?= 
 SBI_SRC ?= https://github.com/riscv-software-src/opensbi.git
 SBI_TAG ?= v1.9
-SBI_REF ?=
-FSBL_SRC ?= -b sg200x-dev https://github.com/sophgo/fsbl.git
-FSBL_TAG ?=
-FSBL_REF ?= 5a80c12
+FIPTOOL_SRC ?= https://github.com/sophgo/fiptool.git
 
 CROSS_COMPILE ?= riscv64-linux-gnu-
-
-OVERDRIVE ?= y
 
 BOARD_NOT_REQUIRED := clean distclean duo duo256 duos duos-emmc licheervnano duo-gadget duo256-gadget duos-gadget
 BOARD_REQUIRED := $(if $(MAKECMDGOALS),$(filter-out $(BOARD_NOT_REQUIRED),$(MAKECMDGOALS)),__default__)
@@ -149,64 +148,53 @@ opensbi-clean:
 	@rm -f $(BUILDDIR)/opensbi-*-stamp
 
 
-$(BUILDDIR)/fsbl-prepare-checkout-stamp:
-	@echo "$(COLOUR_GREEN)Checking out FSBL for $(TARGET)$(END_COLOUR)"
-	@mkdir -p $(BUILDDIR)
-	@git clone $(FSBL_SRC) $(BUILDDIR)/fsbl
-	@cd $(BUILDDIR)/fsbl && git checkout $(FSBL_REF)
+$(BUILDDIR)/fiptool-prepare-checkout-stamp:
+	@echo "$(COLOUR_GREEN)Checking out fiptool$(END_COLOUR)"
+	@git clone --depth 1 $(FIPTOOL_SRC) $(BUILDDIR)/fiptool
 	@touch $@
 
-$(BUILDDIR)/fsbl-prepare-patch-stamp: $(BUILDDIR)/fsbl-prepare-checkout-stamp $(BUILDDIR)/opensbi-compile-stamp $(BUILDDIR)/uboot-compile-stamp
-	@echo "$(COLOUR_GREEN)Patching FSBL for $(TARGET)$(END_COLOUR)"
-	@$(foreach file, $(wildcard $(CONFIGDIR)/common/patches/fsbl/*.patch), cd $(BUILDDIR)/fsbl && git apply --ignore-whitespace $(file) || exit 1;)
-	@$(foreach file, $(wildcard $(CONFIGDIR)/$(TARGET)/patches/fsbl/*.patch), cd $(BUILDDIR)/fsbl && git apply --ignore-whitespace $(file) || exit 1;)
-	@python3 $(PYTHONDIR)/mmap_conv.py --type h $(CONFIGDIR)/$(TARGET)/memmap.py $(BUILDDIR)/fsbl/plat/$(CHIP)/include/cvi_board_memmap.h
-	@printf '\163\000\120\020\157\360\337\377' > $(BUILDDIR)/fsbl/blank.bin
+$(BUILDDIR)/fiptool-prepare-patch-stamp: $(BUILDDIR)/fiptool-prepare-checkout-stamp $(BUILDDIR)/opensbi-compile-stamp $(BUILDDIR)/uboot-compile-stamp
+	@echo "$(COLOUR_GREEN)Patching fiptool for $(TARGET)$(END_COLOUR)"
+	@$(foreach file, $(wildcard $(CONFIGDIR)/common/patches/fiptool/*.patch), cd $(BUILDDIR)/fiptool && git apply --ignore-whitespace $(file) || exit 1;)
+	@$(foreach file, $(wildcard $(CONFIGDIR)/$(TARGET)/patches/fiptool/*.patch), cd $(BUILDDIR)/fiptool && git apply --ignore-whitespace $(file) || exit 1;)
 	@touch $@
 
-$(BUILDDIR)/fsbl-compile-stamp: $(BUILDDIR)/fsbl-prepare-patch-stamp $(BUILDDIR)/opensbi-compile-stamp $(BUILDDIR)/uboot-compile-stamp
-	@echo "$(COLOUR_GREEN)Building FSBL for $(BOARD)$(END_COLOUR)"
-ifeq ($(TARGET),duo)
-	@cd $(BUILDDIR)/fsbl && OD_CLK_SEL=$(OVERDRIVE) $(MAKE) -j$(NPROCS) ARCH=$(ARCH) CHIP_ARCH=$(CHIP) BOOT_CPU=$(BOOT_CPU) DDR_CFG=$(DDR_CFG) RTOS_ENABLE_FREERTOS=y RTOS_DUMP_PRINT_SZ_IDX=17 BLCP_2ND_PATH=$(BUILDDIR)/fsbl/blank.bin LOADER_2ND_PATH=$(BUILDDIR)/u-boot.bin \
-    CROSS_COMPILE=$(CROSS_COMPILE)
-else
-	@cd $(BUILDDIR)/fsbl && OD_CLK_SEL=$(OVERDRIVE) $(MAKE) -j$(NPROCS) ARCH=$(ARCH) CHIP_ARCH=$(CHIP) BOOT_CPU=$(BOOT_CPU) DDR_CFG=$(DDR_CFG) RTOS_ENABLE_FREERTOS=y BLCP_2ND_PATH=$(BUILDDIR)/fsbl/blank.bin LOADER_2ND_PATH=$(BUILDDIR)/u-boot.bin \
-    CROSS_COMPILE=$(CROSS_COMPILE)
-endif
-	@cp $(BUILDDIR)/fsbl/build/$(CHIP)/fip.bin $(BUILDDIR)
-	@mkdir -p $(DISTDIR)
-ifeq ($(STORAGE_TYPE),emmc)
-	@cp $(BUILDDIR)/fsbl/build/$(CHIP)/fip.bin $(DISTDIR)/fip-emmc.bin
-else
-	@cp $(BUILDDIR)/fsbl/build/$(CHIP)/fip.bin $(DISTDIR)/fip.bin
-endif
-	@touch $@
+$(BUILDDIR)/fiptool-compile-fip-stamp: $(BUILDDIR)/fiptool-prepare-patch-stamp $(BUILDDIR)/opensbi-compile-stamp $(BUILDDIR)/uboot-compile-stamp
+	@echo "$(COLOUR_GREEN)Building fip.bin for $(TARGET)$(END_COLOUR)"
+	@cd $(BUILDDIR)/fiptool && ./fiptool \
+	--fsbl ./data/fsbl/$(CHIP).bin \
+	--opensbi $(BUILDDIR)/fw_dynamic.bin \
+	--uboot $(BUILDDIR)/u-boot/u-boot.bin \
+	--rtos $(BUILDDIR)/fiptool/data/cvirtos.bin \
+	--text-base $(TEXT_BASE)
+	@cp $(BUILDDIR)/fiptool/fip.bin $(DISTDIR)/fip.bin
 
-fsbl-prep: $(BUILDDIR)/fsbl-prepare-patch-stamp
+fip-prep: $(BUILDDIR)/fiptool-prepare-patch-stamp
 
-fsbl: $(BUILDDIR)/fsbl-compile-stamp
+fip: $(BUILDDIR)/fiptool-compile-fip-stamp
 
-fsbl-clean:
-	@rm -rf $(BUILDDIR)/fsbl
-	@rm -f $(BUILDDIR)/fsbl-*-stamp
+fip-clean:
+	@rm -rf $(BUILDDIR)/fiptool || true
+	@rm -rf $(BUILDDIR)/fiptool-*-stamp
+
 
 duo:
-	$(MAKE) TARGET=duo fsbl
+	$(MAKE) TARGET=duo fip
 
 duo256:
-	$(MAKE) TARGET=duo256 fsbl
+	$(MAKE) TARGET=duo256 fip
 
 duos:
-	$(MAKE) TARGET=duos fsbl
+	$(MAKE) TARGET=duos fip
 
 duos-emmc:
-	$(MAKE) TARGET=duos-emmc fsbl
+	$(MAKE) TARGET=duos-emmc fip
 
 licheervnano:
-	$(MAKE) TARGET=licheervnano fsbl
+	$(MAKE) TARGET=licheervnano fip
 
 prep-gadget:
-	$(MAKE) TARGET=$(TARGET) GADGET_YAML=$(CONFIGDIR)/common/gadget.yaml fsbl
+	$(MAKE) TARGET=$(TARGET) GADGET_YAML=$(CONFIGDIR)/common/gadget.yaml fip
 	@mkdir -p $(INSTALLDIR)/meta
 	@cp $(CONFIGDIR)/common/cloud-init/* $(INSTALLDIR)/
 	@cp $(CONFIGDIR)/common/gadget.yaml $(INSTALLDIR)/meta/
@@ -234,7 +222,7 @@ distclean: clean
 	duo duo-gadget \
 	duo256 duo256-gadget \
 	duos duos-emmc duos-gadget duos-emmc-gadget \
-	fsbl fsbl-clean fsbl-prep \
+	fip fip-clean fip-prep \
 	opensbi opensbi-clean opensbi-prep \
 	uboot uboot-clean uboot-prep \
 	prep-gadget
