@@ -1,6 +1,5 @@
 CHIP=cv181x
-STORAGE_TYPE?=sd
 BOOT_CPU=riscv
 ARCH=riscv
-DDR_CFG=ddr3_1866_x16
-PARTITION_FILE=partition_$(STORAGE_TYPE).xml
+DEFCONFIG = milkv_duo_s_defconfig
+DEV_TREE=sg2000-milkv-duo-s.dtb

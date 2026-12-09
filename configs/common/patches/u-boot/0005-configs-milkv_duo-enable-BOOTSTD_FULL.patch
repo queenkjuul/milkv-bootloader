@@ -1,0 +1,25 @@
+From 9c4900e4f022fff77c97a20ed3c5ea20733daf29 Mon Sep 17 00:00:00 2001
+From: queenkjuul <queenkjuul@pm.me>
+Date: Wed, 9 Dec 2026 12:17:56 +0000
+Subject: [PATCH 5/5] configs: milkv_duo: enable BOOTSTD_FULL
+
+---
+ configs/milkv_duo_defconfig | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/configs/milkv_duo_defconfig b/configs/milkv_duo_defconfig
+index b009cd84ca5..340b4728bc1 100644
+--- a/configs/milkv_duo_defconfig
++++ b/configs/milkv_duo_defconfig
+@@ -12,7 +12,7 @@ CONFIG_ARCH_RV64I=y
+ CONFIG_RISCV_SMODE=y
+ CONFIG_STACK_SIZE=0x100000
+ CONFIG_FIT=y
+-CONFIG_BOOTSTD_DEFAULTS=y
++CONFIG_BOOTSTD_FULL=y
+ CONFIG_SYS_CBSIZE=512
+ CONFIG_SYS_PBSIZE=544
+ CONFIG_SYS_PROMPT="milkv_duo# "
+-- 
+2.34.1
+

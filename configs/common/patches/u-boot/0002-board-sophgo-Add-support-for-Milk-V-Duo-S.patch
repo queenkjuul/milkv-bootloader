@@ -1,0 +1,209 @@
+From fd0c6c2b3a6e397ba640ff76e32fdc365fd7ccdc Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Jo=C3=A3o=20Paulo=20Gon=C3=A7alves?=
+ <jpaulo.silvagoncalves@gmail.com>
+Date: Wed, 25 Nov 2026 09:20:29 -0300
+Subject: [PATCH 2/5] board: sophgo: Add support for Milk-V Duo S
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Add support for the Milk-V Duo S, a development board based on the
+Sophgo SG2000 SoC with 512 MiB of RAM.
+
+The SG2000 differs from the CV1800B used on the Milk-V Duo 64M and the
+SG2002 used on the Milk-V Duo 256M, but these SoCs share most of their
+IP blocks, including the CPU core, so the existing CV1800B support can
+be reused.
+
+Add a separate board directory, target and defconfig for the Duo S,
+based on the Milk-V Duo 256M ones. Like the Duo 256M, it reuses the
+common Milk-V Duo board code. The defconfig uses the upstream devicetree
+via OF_UPSTREAM.
+
+Link: https://milkv.io/docs/duo/getting-started/duos
+Acked-by: Andrei Lalaev <andrey.lalaev@gmail.com>
+Acked-by: Hiago De Franco <hfranco@baylibre.com>
+Signed-off-by: João Paulo Gonçalves <jpaulo.silvagoncalves@gmail.com>
+---
+ arch/riscv/Kconfig                       |  4 +++
+ board/sophgo/milkv_duo_s/Kconfig         | 30 +++++++++++++++++
+ board/sophgo/milkv_duo_s/MAINTAINERS     |  7 ++++
+ board/sophgo/milkv_duo_s/Makefile        |  6 ++++
+ board/sophgo/milkv_duo_s/milkv_duo_s.env |  8 +++++
+ configs/milkv_duo_s_defconfig            | 43 ++++++++++++++++++++++++
+ include/configs/milkv_duo_s.h            | 12 +++++++
+ 7 files changed, 110 insertions(+)
+ create mode 100644 board/sophgo/milkv_duo_s/Kconfig
+ create mode 100644 board/sophgo/milkv_duo_s/MAINTAINERS
+ create mode 100644 board/sophgo/milkv_duo_s/Makefile
+ create mode 100644 board/sophgo/milkv_duo_s/milkv_duo_s.env
+ create mode 100644 configs/milkv_duo_s_defconfig
+ create mode 100644 include/configs/milkv_duo_s.h
+
+diff --git a/arch/riscv/Kconfig b/arch/riscv/Kconfig
+index 386241efd4a..df10354e9ae 100644
+--- a/arch/riscv/Kconfig
++++ b/arch/riscv/Kconfig
+@@ -32,6 +32,9 @@ config TARGET_MILKV_DUO
+ config TARGET_MILKV_DUO_256M
+ 	bool "Support Milk-V Duo 256M Board"
+ 
++config TARGET_MILKV_DUO_S
++	bool "Support Milk-V Duo S Board"
++
+ config TARGET_OPENPITON_RISCV64
+ 	bool "Support RISC-V cores on OpenPiton SoC"
+ 
+@@ -125,6 +128,7 @@ source "board/sifive/unmatched/Kconfig"
+ source "board/sipeed/maix/Kconfig"
+ source "board/sophgo/milkv_duo/Kconfig"
+ source "board/sophgo/milkv_duo_256m/Kconfig"
++source "board/sophgo/milkv_duo_s/Kconfig"
+ source "board/sophgo/licheerv_nano/Kconfig"
+ source "board/spacemit/k1/Kconfig"
+ source "board/spacemit/k3/Kconfig"
+diff --git a/board/sophgo/milkv_duo_s/Kconfig b/board/sophgo/milkv_duo_s/Kconfig
+new file mode 100644
+index 00000000000..02a34a927a2
+--- /dev/null
++++ b/board/sophgo/milkv_duo_s/Kconfig
+@@ -0,0 +1,30 @@
++if TARGET_MILKV_DUO_S
++
++config SYS_BOARD
++	default "milkv_duo_s"
++
++config SYS_VENDOR
++	default "sophgo"
++
++config SYS_CPU
++	default "cv1800b"
++
++config SYS_CONFIG_NAME
++	default "milkv_duo_s"
++
++# The vendor FSBL expects a 32-byte loader header in front of u-boot.bin and
++# loads the result at 0x80200000, so the U-Boot code runs 0x20 bytes above that.
++config TEXT_BASE
++	default 0x80200020
++
++config ENV_SIZE
++	default 0x20000
++
++config ENV_SECT_SIZE
++	default 0x40000
++
++config BOARD_SPECIFIC_OPTIONS
++	def_bool y
++	select SOPHGO_CV1800B
++
++endif
+diff --git a/board/sophgo/milkv_duo_s/MAINTAINERS b/board/sophgo/milkv_duo_s/MAINTAINERS
+new file mode 100644
+index 00000000000..435d4827fde
+--- /dev/null
++++ b/board/sophgo/milkv_duo_s/MAINTAINERS
+@@ -0,0 +1,7 @@
++Milk-V Duo S
++M:	Andrei Lalaev <andrey.lalaev@gmail.com>
++M:	Hiago De Franco <hfranco@baylibre.com>
++S:	Maintained
++F:	board/sophgo/milkv_duo_s/
++F:	configs/milkv_duo_s_defconfig
++F:	include/configs/milkv_duo_s.h
+diff --git a/board/sophgo/milkv_duo_s/Makefile b/board/sophgo/milkv_duo_s/Makefile
+new file mode 100644
+index 00000000000..a1b6aaee148
+--- /dev/null
++++ b/board/sophgo/milkv_duo_s/Makefile
+@@ -0,0 +1,6 @@
++# SPDX-License-Identifier: GPL-2.0+
++#
++# Copyright (c) 2026, João Paulo Gonçalves <jpaulo.silvagoncalves@gmail.com>
++
++obj-y += ../milkv_duo/board.o
++obj-$(CONFIG_NET_LEGACY) += ../common/ethernet.o
+diff --git a/board/sophgo/milkv_duo_s/milkv_duo_s.env b/board/sophgo/milkv_duo_s/milkv_duo_s.env
+new file mode 100644
+index 00000000000..4c9f53d0811
+--- /dev/null
++++ b/board/sophgo/milkv_duo_s/milkv_duo_s.env
+@@ -0,0 +1,8 @@
++fdt_addr_r=0x84000000
++fdtfile=DEFAULT_DEVICE_TREE.dtb
++kernel_addr_r=0x80200000
++kernel_comp_addr_r=0x88000000
++kernel_comp_size=0x4000000
++pxefile_addr_r=0x84300000
++ramdisk_addr_r=0x84400000
++scriptaddr=0x84200000
+diff --git a/configs/milkv_duo_s_defconfig b/configs/milkv_duo_s_defconfig
+new file mode 100644
+index 00000000000..f08841361f9
+--- /dev/null
++++ b/configs/milkv_duo_s_defconfig
+@@ -0,0 +1,43 @@
++CONFIG_RISCV=y
++CONFIG_SYS_MALLOC_LEN=0x820000
++CONFIG_SYS_MALLOC_F_LEN=0x8000
++CONFIG_NR_DRAM_BANKS=1
++CONFIG_HAS_CUSTOM_SYS_INIT_SP_ADDR=y
++CONFIG_CUSTOM_SYS_INIT_SP_ADDR=0x82300000
++CONFIG_DEFAULT_DEVICE_TREE="sophgo/sg2000-milkv-duo-s"
++CONFIG_SYS_LOAD_ADDR=0x80080000
++CONFIG_IDENT_STRING=" milkv_duo_s"
++CONFIG_TARGET_MILKV_DUO_S=y
++CONFIG_ARCH_RV64I=y
++CONFIG_RISCV_SMODE=y
++CONFIG_FIT=y
++CONFIG_BOOTSTD_FULL=y
++CONFIG_SD_BOOT=y
++CONFIG_SYS_CBSIZE=512
++CONFIG_SYS_PBSIZE=544
++CONFIG_SYS_PROMPT="milkv_duo_s# "
++# CONFIG_CMD_BOOTDEV is not set
++CONFIG_CMD_MBR=y
++CONFIG_CMD_MMC=y
++CONFIG_CMD_POWEROFF=y
++# CONFIG_CMD_MII is not set
++CONFIG_CMD_EXT4_WRITE=y
++# CONFIG_ISO_PARTITION is not set
++CONFIG_OF_UPSTREAM=y
++CONFIG_ENV_OVERWRITE=y
++CONFIG_NET_RANDOM_ETHADDR=y
++CONFIG_CLK_SOPHGO_CV1800B=y
++CONFIG_MMC=y
++CONFIG_MMC_IO_VOLTAGE=y
++CONFIG_MMC_UHS_SUPPORT=y
++CONFIG_MMC_SDHCI=y
++CONFIG_MMC_SDHCI_ADMA=y
++CONFIG_MMC_SDHCI_CV1800B=y
++CONFIG_ETH_DESIGNWARE=y
++CONFIG_DM_RTC=y
++CONFIG_RTC_CV1800B=y
++CONFIG_SYS_NS16550=y
++CONFIG_SYS_NS16550_MEM32=y
++CONFIG_SPI=y
++CONFIG_SYSRESET=y
++CONFIG_SYSRESET_CV1800B=y
+diff --git a/include/configs/milkv_duo_s.h b/include/configs/milkv_duo_s.h
+new file mode 100644
+index 00000000000..f60aa23fc18
+--- /dev/null
++++ b/include/configs/milkv_duo_s.h
+@@ -0,0 +1,12 @@
++/* SPDX-License-Identifier: GPL-2.0+ */
++/*
++ * Copyright (c) 2026, João Paulo Gonçalves <jpaulo.silvagoncalves@gmail.com>
++ *
++ */
++
++#ifndef __CONFIG_H
++#define __CONFIG_H
++
++#define CFG_SYS_SDRAM_BASE	0x80000000
++
++#endif /* __CONFIG_H */
+-- 
+2.34.1
+

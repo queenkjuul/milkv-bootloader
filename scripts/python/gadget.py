@@ -22,13 +22,17 @@ def main():
     parts = parser.parse()
     for i, p in enumerate(parts):
         if p["label"] == "ROOTFS":
-            statement = "distro_bootpart=%d" % (i+1)
+            mmc_dev = 0 if parser.getStorage() == "sd" else 1
+            boot_dev = "mmc%d:%d" % (mmc_dev, (i+1))
+            root_dev = "/dev/mmcblk%dp%d" % (mmc_dev, (i+1))
+            boot_cmd = "bootflow scan -lb "+boot_dev
             if not args.output:
-                print(statement)
+                print(i+1)
                 return
             elif os.path.isdir(args.output):
-                with open(os.path.join(args.output, "distro_bootpart"), "w") as out:
-                    out.write(statement)
+                with open(os.path.join(args.output, "parts.mk"), "w") as out:
+                    out.write("BOOT_DEV := "+boot_dev+"\n")
+                    out.write("ROOT_DEV := "+root_dev+"\n")
             elif os.path.isfile(args.output):
                 try:
                     with open(args.output) as env:
@@ -38,16 +42,19 @@ def main():
 
                 found = False
                 for n, line in enumerate(data):
-                    if line.startswith("distro_bootpart"):
+                    if line.startswith("bootcmd"):
                         # keep the original line's trailing newline
                         nl = "\n" if line.endswith("\n") else ""
-                        data[n] = statement + nl
+                        trimmed = line.replace("\n", "")
+                        data[n] = trimmed + " " + boot_dev + nl
                         found = True
                         break
                 if not found:
                     if data and not data[-1].endswith("\n"):
                         data[-1] += "\n"
-                    data.append(statement + "\n")
+                    data.append(boot_cmd + "\n")
+
+                data.append("root=root="+root_dev+"\n")
 
                 with open(args.output, "w") as env:
                     env.writelines(data)

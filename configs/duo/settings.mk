@@ -1,4 +1,5 @@
 CHIP=cv180x
 BOOT_CPU=riscv
 ARCH=riscv
-DDR_CFG=ddr2_1333_x16
+DEFCONFIG=milkv_duo_defconfig
+DEV_TREE=cv1800b-milkv-duo.dtb

@@ -1,4 +1,4 @@
-# Bootloaders for the Milk-V Duo series
+# Bootloaders for the Milk-V Duo series (RISC-V)
 
 This repo exists to be a one-stop-shop for building bootloader binaries targeting the Milk-V Duo series of SBCs (64M/256M/S). It originated as a fork of [sophgo-sg200x-debian by @Fishwaldo](https://github.com/fishwaldo/sophgo-sg200x-debian) but in the default and main branches, everything except the bootloader code has been stripped out completely. Additionally, the `licheervnano` is no longer directly supported, as I have no hardware to test, though in theory the build target should still work.
 
@@ -14,7 +14,7 @@ Rather than build the FSBL from source, we simply use the pre-built FSBL from th
 
 ### LicheeRV Nano
 
-The original repo by @Fishwaldo supported the LicheeRV Nano SBC. All of that original code is left in place, and the FSBL patch from @Fishwaldo has been rebased to the latest vendor source, but it is otherwise broken: the device tree is out-of-date for the vendor sources. But the RV Nano has upstream U-Boot support; you can just use that entirely. Maybe I should do that for the Milk-Vs...
+The original repo by @Fishwaldo supported the LicheeRV Nano SBC, building the FSBL from source. This repo uses all mainline sources, so the LicheeRV Nano should build just fine (and, in fact, the build does complete without errors) but as I have no hardware to test, this board is not officially supported by this repo. Also, the mainline U-Boot config for the LicheeRV varies slightly from the Duo series; [see the section on partitioning for details.](#a-word-on-partitions)
 
 https://docs.u-boot-project.org/en/v2026.07/board/sophgo/licheerv_nano.html
 
@@ -31,23 +31,19 @@ You need these Debian prerequisites (or your distro's equivalents):
 - `python3`
 - `bison`
 - `flex`
+- `libssl-dev`
+- `libgnutls28-dev`
 
 There are a handful of options:
 
 ```shell
 TARGET=duos|duo256|duo  # | licheervnano is untested; required
-OVERDRIVE=y|n           # default y, 1050MHz vs 850MHz
-STORAGE_TYPE=sd|emmc    # default sd, only valid for duos
-
+BOOT_DEV=mmcX:Y         # optional; overwritten by gadget.yaml if present
+ROOT_DEV=/dev/mmcblkXpY # optional; overwritten by gadget.yaml if present
 GADGET_YAML=/path/to/gadget.yaml  # optional:
-                                  # Use gadget snap partition layout for u-boot env.
-
-DISTRO_BOOTPART=p # number, optional; 
-                  # if omitted, it stays undefined, and you should 
-                  # mark a partition as bootable yourself
-                  # UNLESS using gadget.yaml, in which case
-                  # it gets set to the root partition from gadget.yaml
-
+                                  # determines BOOT_DEV and ROOT_DEV
+                                  # from the Ubuntu Gadget Snap spec
+                                  
 CROSS_COMPILE=riscv64-compiler-prefix- # default is riscv64-linux-gnu-
 
 BUILDDIR=/path/to/build # default is $PWD/build 
@@ -57,18 +53,15 @@ DISTDIR=/path/to/dist   # default is $PWD/dist/$TARGET
                         # DISTDIR is where the final product files are placed: 
                         # fip.bin, uboot.env, u-boot-initial-env
 
-# You can override the get fetch step with:
+# You can override the git fetch step with:
 UBOOT_SRC # git url; default github.com/u-boot/u-boot.git
 UBOOT_TAG # git tag or branch, optional;
           # Only the provided tag/branch will be cloned
-UBOOT_REF # git ref (branch/commit/tag), optional;
-          # checked out after clone
-SBI_SRC   # default github.com/opensbi/opensbi.git
+SBI_SRC   
 SBI_TAG
-SBI_REF
 ```
 
-If you prefer to use Docker, you still can:
+And a dozen or so targets...
 
 ```shell
 # build the fsbl for a given board
@@ -76,6 +69,7 @@ make [OPTIONS...] duo
 make [OPTIONS...] duo256
 make [OPTIONS...] duos
 make [OPTIONS...] duos-emmc
+make [OPTIONS...] licheervnano
 # build the Ubuntu Gadget Snap for a given board
 make duo-gadget               
 make duo256-gadget
@@ -108,11 +102,53 @@ docker --rm -v $PWD:/builder queenkjuul/milkv-bootloader-builder make TARGET=duo
 docker --rm -v $PWD:/builder builder make TARGET=duo256 fip
 ```
 
+## Ubuntu "Gadget Snap" Support
+
+This repo can be used to build an Ubuntu Gadget Snap used for building "Classic" Ubuntu images. It is similar in spirit to Canonical's [`snap-pi` repo](https://git.launchpad.net/snap-pi/tree/?h=classic) but the mechanisms are a bit different. In practice, though, it can be used in much the same way as part of an `ubuntu-image` image definition. Specify this repo as the gadget source in your image definition YAML, and then specify the target for your board:
+
+```yaml
+gadget:
+  url: "https://github.com/queenkjuul/milkv-bootloader"
+  type: "git"
+  target: "duo256m-gadget"
+```
+
+`ubuntu-image` provides a very simple way of building custom Ubuntu images on Ubuntu hosts. See [the `ubuntu-image` docs](https://canonical-subiquity.readthedocs-hosted.com/en/latest/howto/ubuntu-image-classic-examples.html) for more information, or check out the example image definitions in the [`milkv-duo-ubuntu` repo](https://github.com/queenkjuul/milkv-bootloader/tree/main/ubuntu-duos.yaml) or the the [`discodeck` project](https://github.com/queenkjuul/discodeck/tree/main/packaging/milkv). Do note that this repo is not designed for and is not tested with building Ubuntu Core (Snap-based) images, only Classic (.deb-based) images.
+
+The full [`ubuntu-image` image definition spec can be found here](https://git.launchpad.net/ubuntu-image/tree/internal/imagedefinition/README.rst).
+
+`configs/common/gadget.yaml` defines the partition layout used for images built using this gadget Snap. It defines two partitions, one for the bootloader and one for the root filesystem:
+
+- 128MB FAT `/dev/mmcblk0p1 -> /boot/firmware`
+- 2GB ext4 `/dev/mmcblk0p2 -> /`
+
+If modifying `gadget.yaml`, ensure you keep the filesystem roles and labels consistent with your image definition's `fstab`.
+
 ## A Word on Partitions
 
-The bootloader wants to know the intended partition layout at build time. The patches here enable U-Boot distroboot, which does not have any strict partition layout requirements: it will search for a partition marked as bootable, and load the boot menu from there. Thus it is not actually strictly necessary for this information to be present at build time. If no partition is marked as bootable, though, the boot will fail. You can instead provide a `DISTRO_BOOTPART` make variable to set a fixed boot partition number when no bootable partition is present.
+The vendor FSBL build stage would read a file called `partitions.xml` that defined a storage medium layout, with one `ROOTFS` partition and an optional `BOOTFS` partition (but required in practice for SD card images). It would then use these values to pre-populate the U-Boot environment with a `root=/dev/$ROOTFS` variable used on the kernel command line and then would look to `$ROOTFS` to load the kernel itself.
 
-You can edit the `partition.xml` file for each board before building to define an alternate partition layout. Alternatively, you can provide an Ubuntu `gadget.yaml` (using the `GADGET_YAML` make var) which defines a partition layout. During the build, `partition.xml`/`gadget.yaml` will be used to define the default kernel `root=` argument but not the `distro_bootpart` variable.
+Upstream U-Boot uses "distroboot" by default, which scans the partition table for a partition marked as "bootable," and then looks for an `extlinux.conf` file on that partition, which contains the configuration for a boot menu. It then also assumes that `extlinux.conf` contains the kernel command line including the `root=` argument.
+
+Since kernels built for the vendor bootloader expect to receive a `root=` argument from U-Boot (like the kernel packages in [`milkv-duo-ubuntu`](https://github.com/queenkjuul/milkv-duo-ubuntu)), the `ROOT_DEV` argument can be provided. For example,
+
+```shell
+ROOT_DEV=/dev/mmcblk0p2
+```
+
+would be the equivalent of the vendor default.
+
+Similarly, a `BOOT_DEV` variable can be provided which specifies the device which "distroboot" should search for `extlinux.conf` on. `ubuntu-image` cannot mark a partition as bootable during its build process, so we can instead specify one in the U-Boot environment. This uses a U-Boot device identifier, for example:
+
+```text
+mmc0:2
+```
+
+would be the equivalent of the vendor default.
+
+A minor note: the mechanisms for passing `BOOT_DEV` vary slightly between the Duo series and the LicheeRV Nano. Duos use the `bootflow scan -lb $BOOT_DEV` format (where `$BOOT_DEV` is optional) while LicheeRV Nano reads the `$distro_bootpart=X` value where X is the partition number. If you define `BOOT_DEV`, the build scripts here will adapt it to the LicheeRV format as necessary. In other words, always define `BOOT_DEV` as a full U-Boot device ID like `mmc1:3`.
+
+These same variables should provide a mechanism for building your own eMMC image for Duo S, but this is untested. If you are running an Ubuntu Gadget Snap build, `BOOT_DEV` and `ROOT_DEV` are automatically populated based on the values in `gadget.yaml`.
 
 ## U-Boot Environment
 

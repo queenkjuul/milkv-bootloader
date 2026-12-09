@@ -1,0 +1,63 @@
+From d28697726f78a6f3740e415d26a746fde24587c0 Mon Sep 17 00:00:00 2001
+From: queenkjuul <queenkjuul@pm.me>
+Date: Tue, 8 Dec 2026 14:16:45 -0600
+Subject: [PATCH 4/5] configs: enable MMC FAT env loading for cv1800b/sg200x
+
+---
+ configs/milkv_duo_256m_defconfig       | 4 ++++
+ configs/milkv_duo_defconfig            | 4 ++++
+ configs/milkv_duo_s_defconfig          | 4 ++++
+ configs/sipeed_licheerv_nano_defconfig | 4 ++++
+ 4 files changed, 16 insertions(+)
+
+diff --git a/configs/milkv_duo_256m_defconfig b/configs/milkv_duo_256m_defconfig
+index 6dca8437478..cf03f8b4cd3 100644
+--- a/configs/milkv_duo_256m_defconfig
++++ b/configs/milkv_duo_256m_defconfig
+@@ -46,3 +46,7 @@ CONFIG_SYS_NS16550_MEM32=y
+ CONFIG_SPI=y
+ CONFIG_SYSRESET=y
+ CONFIG_SYSRESET_CV1800B=y
++CONFIG_ENV_IS_IN_FAT=y
++CONFIG_ENV_FAT_INTERFACE="mmc"
++CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
++CONFIG_ENV_FAT_FILE="uboot.env"
+diff --git a/configs/milkv_duo_defconfig b/configs/milkv_duo_defconfig
+index 0dfc233fa94..b009cd84ca5 100644
+--- a/configs/milkv_duo_defconfig
++++ b/configs/milkv_duo_defconfig
+@@ -41,3 +41,7 @@ CONFIG_SPI=y
+ CONFIG_CV1800B_SPIF=y
+ CONFIG_SYSRESET=y
+ CONFIG_SYSRESET_CV1800B=y
++CONFIG_ENV_IS_IN_FAT=y
++CONFIG_ENV_FAT_INTERFACE="mmc"
++CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
++CONFIG_ENV_FAT_FILE="uboot.env"
+diff --git a/configs/milkv_duo_s_defconfig b/configs/milkv_duo_s_defconfig
+index f08841361f9..b0a9b4027d6 100644
+--- a/configs/milkv_duo_s_defconfig
++++ b/configs/milkv_duo_s_defconfig
+@@ -41,3 +41,7 @@ CONFIG_SYS_NS16550_MEM32=y
+ CONFIG_SPI=y
+ CONFIG_SYSRESET=y
+ CONFIG_SYSRESET_CV1800B=y
++CONFIG_ENV_IS_IN_FAT=y
++CONFIG_ENV_FAT_INTERFACE="mmc"
++CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
++CONFIG_ENV_FAT_FILE="uboot.env"
+diff --git a/configs/sipeed_licheerv_nano_defconfig b/configs/sipeed_licheerv_nano_defconfig
+index d636dbdd027..cad5de7fb59 100644
+--- a/configs/sipeed_licheerv_nano_defconfig
++++ b/configs/sipeed_licheerv_nano_defconfig
+@@ -48,3 +48,7 @@ CONFIG_SPI=y
+ CONFIG_CV1800B_SPIF=y
+ CONFIG_SYSRESET=y
+ CONFIG_SYSRESET_CV1800B=y
++CONFIG_ENV_IS_IN_FAT=y
++CONFIG_ENV_FAT_INTERFACE="mmc"
++CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
++CONFIG_ENV_FAT_FILE="uboot.env"
+-- 
+2.34.1
+

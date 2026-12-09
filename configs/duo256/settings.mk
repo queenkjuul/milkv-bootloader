@@ -1,4 +1,5 @@
 CHIP=cv181x
 BOOT_CPU=riscv
 ARCH=riscv
-DDR_CFG=ddr3_1866_x16
+DEFCONFIG=milkv_duo_256m_defconfig
+DEV_TREE=sg2002-milkv-duo256m.dtb
