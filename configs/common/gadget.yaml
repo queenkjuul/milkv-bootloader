@@ -16,10 +16,6 @@ volumes:
             target: /uboot.env
           - source: u-boot-initial-env
             target: /u-boot-initial-env
-          - source: user-data
-            target: /user-data
-          - source: network-config
-            target: /network-config
       # - name: swap
       #   type: 82
       #   size: 256M

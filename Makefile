@@ -184,7 +184,6 @@ licheervnano:
 prep-gadget:
 	$(MAKE) TARGET=$(TARGET) GADGET_YAML=$(CONFIGDIR)/common/gadget.yaml fip
 	@mkdir -p $(INSTALLDIR)/meta
-	@cp $(CONFIGDIR)/common/cloud-init/* $(INSTALLDIR)/
 	@cp $(CONFIGDIR)/common/gadget.yaml $(INSTALLDIR)/meta/
 	@cp $(CONFIGDIR)/$(TARGET)/snap.yaml $(INSTALLDIR)/meta/snap.yaml
 	@cp $(DISTDIR)/fip.bin $(DISTDIR)/u-boot-initial-env $(DISTDIR)/uboot.env $(INSTALLDIR)/
