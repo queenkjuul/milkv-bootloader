@@ -73,7 +73,7 @@ $(BUILDDIR)/uboot-prepare-configure-stamp: $(BUILDDIR)/uboot-prepare-patch-stamp
 
 $(BUILDDIR)/uboot-compile-stamp: $(BUILDDIR)/uboot-prepare-configure-stamp
 	@echo "$(COLOUR_GREEN)Building U-Boot for $(TARGET)$(END_COLOUR)"
-	@cd $(BUILDDIR)/u-boot && $(MAKE) CROSS_COMPILE=$(CROSS_COMPILE) ARCH=$(ARCH)
+	@cd $(BUILDDIR)/u-boot && $(MAKE) -j$(NPROCS) CROSS_COMPILE=$(CROSS_COMPILE) ARCH=$(ARCH)
 	@cd $(BUILDDIR)/u-boot && $(MAKE) CROSS_COMPILE=$(CROSS_COMPILE) ARCH=$(ARCH) u-boot-initial-env
 ifneq ($(GADGET_YAML),)
 	@python3 $(PYTHONDIR)/gadget.py $(GADGET_YAML) $(BUILDDIR)/u-boot/u-boot-initial-env
@@ -118,7 +118,7 @@ $(BUILDDIR)/opensbi-prepare-patch-stamp: $(BUILDDIR)/opensbi-prepare-checkout-st
 
 $(BUILDDIR)/opensbi-compile-stamp: $(BUILDDIR)/opensbi-prepare-patch-stamp $(BUILDDIR)/uboot-compile-stamp
 	@echo "$(COLOUR_GREEN)Building OpenSBI for $(TARGET)$(END_COLOUR)"
-	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make PLATFORM=generic FW_FDT_PATH=$(BUILDDIR)/u-boot/dts/upstream/src/riscv/sophgo/$(DEV_TREE)
+	@cd $(BUILDDIR)/opensbi && CROSS_COMPILE=$(CROSS_COMPILE) make -j$(NPROCS) PLATFORM=generic FW_FDT_PATH=$(BUILDDIR)/u-boot/dts/upstream/src/riscv/sophgo/$(DEV_TREE)
 	@cp $(BUILDDIR)/opensbi/build/platform/generic/firmware/fw_dynamic.bin $(BUILDDIR)/
 	@touch $@
 
