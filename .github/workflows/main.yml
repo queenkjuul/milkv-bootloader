@@ -55,7 +55,7 @@ jobs:
   build-image:
     strategy:
       matrix:
-        boards: [licheervnano, duo256, duos]
+        boards: [licheervnano, duo256m, duos]
         storage: [sd]
         include: 
           - boards: duos

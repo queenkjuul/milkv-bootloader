@@ -29,7 +29,7 @@ FIPTOOL_SRC ?= https://github.com/sophgo/fiptool.git
 
 CROSS_COMPILE ?= riscv64-linux-gnu-
 
-BOARD_NOT_REQUIRED := clean distclean duo duo256 duos licheervnano duo-gadget duo256-gadget duos-gadget uboot-clean opensbi-clean fip-clean
+BOARD_NOT_REQUIRED := clean distclean duo duo256m duos licheervnano duo-gadget duo256m-gadget duos-gadget uboot-clean opensbi-clean fip-clean
 BOARD_REQUIRED := $(if $(MAKECMDGOALS),$(filter-out $(BOARD_NOT_REQUIRED),$(MAKECMDGOALS)),__default__)
 ifneq ($(BOARD_REQUIRED),)
 ifndef TARGET
@@ -172,8 +172,8 @@ fip-clean:
 duo:
 	$(MAKE) TARGET=duo fip
 
-duo256:
-	$(MAKE) TARGET=duo256 fip
+duo256m:
+	$(MAKE) TARGET=duo256m fip
 
 duos:
 	$(MAKE) TARGET=duos fip
@@ -191,8 +191,8 @@ prep-gadget:
 duo-gadget: TARGET=duo
 duo-gadget: prep-gadget
 
-duo256-gadget: TARGET=duo256
-duo256-gadget: prep-gadget
+duo256m-gadget: TARGET=duo256m
+duo256m-gadget: prep-gadget
 
 duos-gadget: TARGET=duos
 duos-gadget: prep-gadget
@@ -207,7 +207,7 @@ distclean: clean
 
 .PHONY: clean distclean \
 	duo duo-gadget \
-	duo256 duo256-gadget \
+	duo256m duo256m-gadget \
 	duos duos-gadget \
 	fip fip-clean fip-prep \
 	opensbi opensbi-clean opensbi-prep \
