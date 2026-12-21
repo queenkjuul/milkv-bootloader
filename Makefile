@@ -145,13 +145,13 @@ $(BUILDDIR)/fiptool-prepare-patch-stamp: $(BUILDDIR)/fiptool-prepare-checkout-st
 $(BUILDDIR)/fiptool-compile-fip-stamp: $(BUILDDIR)/fiptool-prepare-patch-stamp $(BUILDDIR)/opensbi-compile-stamp $(BUILDDIR)/uboot-compile-stamp
 	@echo "$(COLOUR_GREEN)Building fip.bin for $(TARGET)$(END_COLOUR)"
 ifeq ($(TARGET),duo)
-	@cd $(BUILDDIR)/fiptool && ./fiptool \
+	@cd $(BUILDDIR)/fiptool && python3 ./fiptool \
 	--fsbl ./data/fsbl/$(CHIP).bin \
 	--rtos ./data/cvirtos.bin \
 	--opensbi $(BUILDDIR)/fw_dynamic.bin \
 	--uboot $(BUILDDIR)/u-boot/u-boot-dtb.bin
 else
-	@cd $(BUILDDIR)/fiptool && ./fiptool \
+	@cd $(BUILDDIR)/fiptool && python3 ./fiptool \
 	--fsbl ./data/fsbl/$(CHIP).bin \
 	--opensbi $(BUILDDIR)/fw_dynamic.bin \
 	--uboot $(BUILDDIR)/u-boot/u-boot.bin \
