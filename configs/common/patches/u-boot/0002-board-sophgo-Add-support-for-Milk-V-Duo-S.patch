@@ -1,8 +1,8 @@
-From fd0c6c2b3a6e397ba640ff76e32fdc365fd7ccdc Mon Sep 17 00:00:00 2001
+From 65ba20edf7e1dd310b3e51a8aac1e42eed5c535b Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jo=C3=A3o=20Paulo=20Gon=C3=A7alves?=
  <jpaulo.silvagoncalves@gmail.com>
 Date: Wed, 25 Nov 2026 09:20:29 -0300
-Subject: [PATCH 2/5] board: sophgo: Add support for Milk-V Duo S
+Subject: [PATCH 2/6] board: sophgo: Add support for Milk-V Duo S
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -41,7 +41,7 @@ Signed-off-by: João Paulo Gonçalves <jpaulo.silvagoncalves@gmail.com>
  create mode 100644 include/configs/milkv_duo_s.h
 
 diff --git a/arch/riscv/Kconfig b/arch/riscv/Kconfig
-index 386241efd4a..df10354e9ae 100644
+index 386241ef..df10354e 100644
 --- a/arch/riscv/Kconfig
 +++ b/arch/riscv/Kconfig
 @@ -32,6 +32,9 @@ config TARGET_MILKV_DUO
@@ -64,7 +64,7 @@ index 386241efd4a..df10354e9ae 100644
  source "board/spacemit/k3/Kconfig"
 diff --git a/board/sophgo/milkv_duo_s/Kconfig b/board/sophgo/milkv_duo_s/Kconfig
 new file mode 100644
-index 00000000000..02a34a927a2
+index 00000000..02a34a92
 --- /dev/null
 +++ b/board/sophgo/milkv_duo_s/Kconfig
 @@ -0,0 +1,30 @@
@@ -100,7 +100,7 @@ index 00000000000..02a34a927a2
 +endif
 diff --git a/board/sophgo/milkv_duo_s/MAINTAINERS b/board/sophgo/milkv_duo_s/MAINTAINERS
 new file mode 100644
-index 00000000000..435d4827fde
+index 00000000..435d4827
 --- /dev/null
 +++ b/board/sophgo/milkv_duo_s/MAINTAINERS
 @@ -0,0 +1,7 @@
@@ -113,7 +113,7 @@ index 00000000000..435d4827fde
 +F:	include/configs/milkv_duo_s.h
 diff --git a/board/sophgo/milkv_duo_s/Makefile b/board/sophgo/milkv_duo_s/Makefile
 new file mode 100644
-index 00000000000..a1b6aaee148
+index 00000000..a1b6aaee
 --- /dev/null
 +++ b/board/sophgo/milkv_duo_s/Makefile
 @@ -0,0 +1,6 @@
@@ -125,7 +125,7 @@ index 00000000000..a1b6aaee148
 +obj-$(CONFIG_NET_LEGACY) += ../common/ethernet.o
 diff --git a/board/sophgo/milkv_duo_s/milkv_duo_s.env b/board/sophgo/milkv_duo_s/milkv_duo_s.env
 new file mode 100644
-index 00000000000..4c9f53d0811
+index 00000000..4c9f53d0
 --- /dev/null
 +++ b/board/sophgo/milkv_duo_s/milkv_duo_s.env
 @@ -0,0 +1,8 @@
@@ -139,7 +139,7 @@ index 00000000000..4c9f53d0811
 +scriptaddr=0x84200000
 diff --git a/configs/milkv_duo_s_defconfig b/configs/milkv_duo_s_defconfig
 new file mode 100644
-index 00000000000..f08841361f9
+index 00000000..f0884136
 --- /dev/null
 +++ b/configs/milkv_duo_s_defconfig
 @@ -0,0 +1,43 @@
@@ -188,7 +188,7 @@ index 00000000000..f08841361f9
 +CONFIG_SYSRESET_CV1800B=y
 diff --git a/include/configs/milkv_duo_s.h b/include/configs/milkv_duo_s.h
 new file mode 100644
-index 00000000000..f60aa23fc18
+index 00000000..f60aa23f
 --- /dev/null
 +++ b/include/configs/milkv_duo_s.h
 @@ -0,0 +1,12 @@
@@ -205,5 +205,5 @@ index 00000000000..f60aa23fc18
 +
 +#endif /* __CONFIG_H */
 -- 
-2.34.1
+2.55.0
 

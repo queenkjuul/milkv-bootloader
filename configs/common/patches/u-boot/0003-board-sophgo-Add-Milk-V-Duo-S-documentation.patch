@@ -1,8 +1,8 @@
-From 4012cdba9f194a00578893b128cc0af9eb862f5c Mon Sep 17 00:00:00 2001
+From 0ebcacf898af86532a4c03873ab7fec91948aaf3 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jo=C3=A3o=20Paulo=20Gon=C3=A7alves?=
  <jpaulo.silvagoncalves@gmail.com>
 Date: Wed, 25 Nov 2026 09:20:30 -0300
-Subject: [PATCH 3/5] board: sophgo: Add Milk-V Duo S documentation
+Subject: [PATCH 3/6] board: sophgo: Add Milk-V Duo S documentation
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -26,7 +26,7 @@ Signed-off-by: João Paulo Gonçalves <jpaulo.silvagoncalves@gmail.com>
  create mode 100644 doc/board/sophgo/milkv_duo_s.rst
 
 diff --git a/board/sophgo/milkv_duo_s/MAINTAINERS b/board/sophgo/milkv_duo_s/MAINTAINERS
-index 435d4827fde..86533c03fd9 100644
+index 435d4827..86533c03 100644
 --- a/board/sophgo/milkv_duo_s/MAINTAINERS
 +++ b/board/sophgo/milkv_duo_s/MAINTAINERS
 @@ -4,4 +4,5 @@ M:	Hiago De Franco <hfranco@baylibre.com>
@@ -36,7 +36,7 @@ index 435d4827fde..86533c03fd9 100644
 +F:	doc/board/sophgo/milkv_duo_s.rst
  F:	include/configs/milkv_duo_s.h
 diff --git a/doc/board/sophgo/index.rst b/doc/board/sophgo/index.rst
-index 19c9a19b1d4..61aceafceea 100644
+index 19c9a19b..61aceafc 100644
 --- a/doc/board/sophgo/index.rst
 +++ b/doc/board/sophgo/index.rst
 @@ -7,4 +7,5 @@ Sophgo
@@ -47,7 +47,7 @@ index 19c9a19b1d4..61aceafceea 100644
     licheerv_nano
 diff --git a/doc/board/sophgo/milkv_duo_s.rst b/doc/board/sophgo/milkv_duo_s.rst
 new file mode 100644
-index 00000000000..e4c201de2c4
+index 00000000..e4c201de
 --- /dev/null
 +++ b/doc/board/sophgo/milkv_duo_s.rst
 @@ -0,0 +1,142 @@
@@ -194,5 +194,5 @@ index 00000000000..e4c201de2c4
 +  Hit any key to stop autoboot: 0
 +  milkv_duo_s#
 -- 
-2.34.1
+2.55.0
 

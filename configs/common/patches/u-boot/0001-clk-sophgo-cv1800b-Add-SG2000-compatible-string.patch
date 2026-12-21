@@ -1,8 +1,8 @@
-From c113295a773c4e167739f247ec5d486ae6f8daad Mon Sep 17 00:00:00 2001
+From 11093768c824ec626d72a4d1dc424cf4748569ec Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jo=C3=A3o=20Paulo=20Gon=C3=A7alves?=
  <jpaulo.silvagoncalves@gmail.com>
 Date: Wed, 25 Nov 2026 09:20:28 -0300
-Subject: [PATCH 1/5] clk: sophgo: cv1800b: Add SG2000 compatible string
+Subject: [PATCH 1/6] clk: sophgo: cv1800b: Add SG2000 compatible string
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -19,7 +19,7 @@ Signed-off-by: João Paulo Gonçalves <jpaulo.silvagoncalves@gmail.com>
  1 file changed, 1 insertion(+)
 
 diff --git a/drivers/clk/sophgo/clk-cv1800b.c b/drivers/clk/sophgo/clk-cv1800b.c
-index 2270a076ce2..da0ac9ce7fe 100644
+index 2270a076..da0ac9ce 100644
 --- a/drivers/clk/sophgo/clk-cv1800b.c
 +++ b/drivers/clk/sophgo/clk-cv1800b.c
 @@ -744,6 +744,7 @@ const struct clk_ops cv1800b_clk_ops = {
@@ -31,5 +31,5 @@ index 2270a076ce2..da0ac9ce7fe 100644
  	{ },
  };
 -- 
-2.34.1
+2.55.0
 
