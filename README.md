@@ -1,6 +1,6 @@
 # Bootloaders for the Milk-V Duo series (RISC-V)
 
-This repo exists to be a one-stop-shop for building bootloader binaries targeting the Milk-V Duo series of SBCs (64M/256M/S). It originated as a fork of [sophgo-sg200x-debian by @Fishwaldo](https://github.com/fishwaldo/sophgo-sg200x-debian) but in the default and main branches, everything except the bootloader code has been stripped out completely. Additionally, the `licheervnano` is no longer directly supported, as I have no hardware to test, though in theory the build target should still work.
+This repo exists to be a one-stop-shop for building bootloader binaries targeting the Milk-V Duo series of SBCs (64M/256M/S). It originated as a fork of [sophgo-sg200x-debian by @Fishwaldo](https://github.com/fishwaldo/sophgo-sg200x-debian) but in the default and main branches, everything except the bootloader code has been stripped out completely. Additionally, the `licheervnano` is no longer directly supported, ~~as I have no hardware to test, though in theory the build target should still work.~~ turns out, I do have a licheeRV nano laying around, so I'll get around to testing that eventually.
 
 This branch pulls only the mainline upstream sources for OpenSBI and U-Boot when building for Duo or Duo 256M. For Duo S, the pending patches from the U-Boot mailing list (as of December 2026) are applied to enable Duo S support.
 
@@ -20,7 +20,15 @@ https://docs.u-boot-project.org/en/v2026.07/board/sophgo/licheerv_nano.html
 
 ## Usage
 
-Patched to work with "modern" toolchains but only specifically tested (so far) on Ubuntu 22.04 (GCC 11) and Debian 13 (trixie) (GCC 14).
+Patched to work with "modern" toolchains but only specifically tested (so far) on:
+
+- Ubuntu 22.04 (GCC 11)
+- Ubuntu 24.04 (GCC 13)
+- Debian 13 (trixie) (GCC 14)
+- Ubuntu 26.10 (GCC 15)
+- Alpine 3.25* (GCC 15)
+
+*See [the notes on Alpine](#alpine-linux)
 
 You need these Debian prerequisites (or your distro's equivalents):
 
@@ -37,7 +45,7 @@ You need these Debian prerequisites (or your distro's equivalents):
 There are a handful of options:
 
 ```shell
-TARGET=duos|duo256|duo  # | licheervnano is untested; required
+TARGET=duos|duo256m|duo  # | licheervnano is untested; required
 BOOT_DEV=mmcX:Y         # optional; overwritten by gadget.yaml if present
 ROOT_DEV=/dev/mmcblkXpY # optional; overwritten by gadget.yaml if present
 GADGET_YAML=/path/to/gadget.yaml  # optional:
@@ -66,13 +74,13 @@ And a dozen or so targets...
 ```shell
 # build the fsbl for a given board
 make [OPTIONS...] duo
-make [OPTIONS...] duo256
+make [OPTIONS...] duo256m
 make [OPTIONS...] duos
 make [OPTIONS...] duos-emmc
 make [OPTIONS...] licheervnano
 # build the Ubuntu Gadget Snap for a given board
 make duo-gadget               
-make duo256-gadget
+make duo256m-gadget
 make duos-gadget
 # remove files
 make distclean                # remove everything, including built binaries
@@ -99,8 +107,12 @@ While the sources have been patched to work on modern toolchains, you may still 
 docker --rm -v $PWD:/builder queenkjuul/milkv-bootloader-builder make TARGET=duo fip
 # or
 ./build_docker.sh
-docker --rm -v $PWD:/builder builder make TARGET=duo256 fip
+docker --rm -v $PWD:/builder builder make TARGET=duo256m fip
 ```
+
+### Alpine Linux
+
+Alpine does not ship a compiler that is compatible by default. Instead, you must build a cross-toolchain from source. You need to set up `abuild`, then clone the `gitlab.alpinelinux.org/alpine/aports` repo, then run `aports/scripts/bootstrap.sh riscv64`. Note that this process needs at least 64GB of virtual memory (RAM+Swap), does not work in docker, and can take several hours.
 
 ## Ubuntu "Gadget Snap" Support
 
