@@ -151,12 +151,20 @@ ifeq ($(TARGET),duo)
 	--opensbi $(BUILDDIR)/fw_dynamic.bin \
 	--uboot $(BUILDDIR)/u-boot/u-boot-dtb.bin
 else
+ifeq ($(TARGET),licheervnano)
+	@cd $(BUILDDIR)/fiptool && python3 ./fiptool \
+	--fsbl ./data/fsbl/$(CHIP).bin \
+	--opensbi $(BUILDDIR)/fw_dynamic.bin \
+	--uboot $(BUILDDIR)/u-boot/u-boot.bin \
+	--rtos $(BUILDDIR)/fiptool/data/cvirtos.bin
+else
 	@cd $(BUILDDIR)/fiptool && python3 ./fiptool \
 	--fsbl ./data/fsbl/$(CHIP).bin \
 	--opensbi $(BUILDDIR)/fw_dynamic.bin \
 	--uboot $(BUILDDIR)/u-boot/u-boot.bin \
 	--rtos $(BUILDDIR)/fiptool/data/cvirtos.bin \
 	--text-base $(TEXT_BASE)
+endif
 endif
 	@cp $(BUILDDIR)/fiptool/fip.bin $(DISTDIR)/fip.bin
 
