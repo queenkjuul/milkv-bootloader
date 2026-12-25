@@ -1,7 +1,7 @@
-From c208c34c8b37fde5c4d3f06c5c8c13e74bb36687 Mon Sep 17 00:00:00 2001
+From 7cb8153c9e7995bb33a795867846dd18e2bedf3f Mon Sep 17 00:00:00 2001
 From: queenkjuul <queenkjuul@pm.me>
 Date: Tue, 8 Dec 2026 14:16:45 -0600
-Subject: [PATCH 4/6] configs: enable MMC FAT env loading for cv1800b/sg200x
+Subject: [PATCH 4/8] configs: enable MMC FAT env loading for cv1800b/sg200x
 
 ---
  configs/milkv_duo_256m_defconfig       | 4 ++++

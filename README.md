@@ -14,9 +14,13 @@ Rather than build the FSBL from source, we simply use the pre-built FSBL from th
 
 ### LicheeRV Nano
 
-The original repo by @Fishwaldo supported the LicheeRV Nano SBC, building the FSBL from source. This repo uses all mainline sources, so the LicheeRV Nano should build just fine (and, in fact, the build does complete without errors) but as I have no hardware to test, this board is not officially supported by this repo. Also, the mainline U-Boot config for the LicheeRV varies slightly from the Duo series; [see the section on partitioning for details.](#a-word-on-partitions)
+The original repo by @Fishwaldo supported the LicheeRV Nano SBC, building the FSBL from source. This repo uses all mainline sources, but the mainline LicheeRV Nano U-Boot configuration is mostly carried over from the older vendor sources, and so differs from the Duo 256M (which is also a Sophgo SG2002). To ease compatibility with mainstream distros (like my [`alpine-sophgo` project](https://github.com/queenkjuul/alpine-sophgo)) the U-Boot memory map for the LicheeRV Nano has been modifed to match the Duo 256M, but the actual boot scripts and `bootcmd` are unaltered; [see the section on partitioning](#a-word-on-partitions) for details.
 
 https://docs.u-boot-project.org/en/v2026.07/board/sophgo/licheerv_nano.html
+
+## Deviations from Mainline Sources
+
+This repo applies a number of patches to U-Boot. This summary is incomplete, and you should investigate the patches yourself at [`configs/common/patches/u-boot`](./configs/common/patches/u-boot/). The Milk-V Duo S patches are taken from the U-Boot mailing list. Of the changes newly introduced by this repo, the most notable is the [already mentioned change](#licheerv-nano) to the LicheeRV Nano memory map. Additionally, U-Boot is configured to load its environment from the first SD partition (`mmc0:1`), and FDT Overlay support is enabled.
 
 ## Usage
 

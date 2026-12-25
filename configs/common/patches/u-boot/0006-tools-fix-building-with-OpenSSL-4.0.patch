@@ -1,7 +1,7 @@
-From b4f28eb93cad47654e8ff13c2f638d6ee4d6b618 Mon Sep 17 00:00:00 2001
+From b6b50a9db4ff3ab05fad6ebf8d610af9f3fc9bcb Mon Sep 17 00:00:00 2001
 From: Heinrich Schuchardt <heinrich.schuchardt@canonical.com>
 Date: Mon, 15 Jun 2026 18:07:18 +0200
-Subject: [PATCH 6/6] tools: fix building with OpenSSL 4.0
+Subject: [PATCH 6/8] tools: fix building with OpenSSL 4.0
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

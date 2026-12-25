@@ -1,0 +1,98 @@
+From 86edc3e7a3a94bd1054985afd6dcf59a1d73bf76 Mon Sep 17 00:00:00 2001
+From: queenkjuul <queenkjuul@pm.me>
+Date: Thu, 24 Dec 2026 18:00:09 -0600
+Subject: [PATCH 8/8] configs: enable CONFIG_OF_LIBFDT_OVERLAY for Sophgo
+ SG200x series
+
+---
+ board/sophgo/milkv_duo/milkv_duo.env           | 1 +
+ board/sophgo/milkv_duo_256m/milkv_duo_256m.env | 1 +
+ board/sophgo/milkv_duo_s/milkv_duo_s.env       | 1 +
+ configs/milkv_duo_256m_defconfig               | 1 +
+ configs/milkv_duo_defconfig                    | 1 +
+ configs/milkv_duo_s_defconfig                  | 1 +
+ configs/sipeed_licheerv_nano_defconfig         | 1 +
+ include/configs/licheerv_nano.h                | 1 +
+ 8 files changed, 8 insertions(+)
+
+diff --git a/board/sophgo/milkv_duo/milkv_duo.env b/board/sophgo/milkv_duo/milkv_duo.env
+index 38b972c7..87573859 100644
+--- a/board/sophgo/milkv_duo/milkv_duo.env
++++ b/board/sophgo/milkv_duo/milkv_duo.env
+@@ -1,4 +1,5 @@
+ fdt_addr_r=0x82200000
++fdtoverlay_addr_r=0x82480000
+ fdtfile=DEFAULT_DEVICE_TREE.dtb
+ kernel_addr_r=0x80200000
+ kernel_comp_addr_r=0x81200000
+diff --git a/board/sophgo/milkv_duo_256m/milkv_duo_256m.env b/board/sophgo/milkv_duo_256m/milkv_duo_256m.env
+index 4c9f53d0..74ee7cb3 100644
+--- a/board/sophgo/milkv_duo_256m/milkv_duo_256m.env
++++ b/board/sophgo/milkv_duo_256m/milkv_duo_256m.env
+@@ -1,4 +1,5 @@
+ fdt_addr_r=0x84000000
++fdtoverlay_addr_r=0x84100000
+ fdtfile=DEFAULT_DEVICE_TREE.dtb
+ kernel_addr_r=0x80200000
+ kernel_comp_addr_r=0x88000000
+diff --git a/board/sophgo/milkv_duo_s/milkv_duo_s.env b/board/sophgo/milkv_duo_s/milkv_duo_s.env
+index 4c9f53d0..74ee7cb3 100644
+--- a/board/sophgo/milkv_duo_s/milkv_duo_s.env
++++ b/board/sophgo/milkv_duo_s/milkv_duo_s.env
+@@ -1,4 +1,5 @@
+ fdt_addr_r=0x84000000
++fdtoverlay_addr_r=0x84100000
+ fdtfile=DEFAULT_DEVICE_TREE.dtb
+ kernel_addr_r=0x80200000
+ kernel_comp_addr_r=0x88000000
+diff --git a/configs/milkv_duo_256m_defconfig b/configs/milkv_duo_256m_defconfig
+index cf03f8b4..95d0b5ad 100644
+--- a/configs/milkv_duo_256m_defconfig
++++ b/configs/milkv_duo_256m_defconfig
+@@ -50,3 +50,4 @@ CONFIG_ENV_IS_IN_FAT=y
+ CONFIG_ENV_FAT_INTERFACE="mmc"
+ CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
+ CONFIG_ENV_FAT_FILE="uboot.env"
++CONFIG_OF_LIBFDT_OVERLAY=y
+diff --git a/configs/milkv_duo_defconfig b/configs/milkv_duo_defconfig
+index 340b4728..5072946c 100644
+--- a/configs/milkv_duo_defconfig
++++ b/configs/milkv_duo_defconfig
+@@ -45,3 +45,4 @@ CONFIG_ENV_IS_IN_FAT=y
+ CONFIG_ENV_FAT_INTERFACE="mmc"
+ CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
+ CONFIG_ENV_FAT_FILE="uboot.env"
++CONFIG_OF_LIBFDT_OVERLAY=y
+diff --git a/configs/milkv_duo_s_defconfig b/configs/milkv_duo_s_defconfig
+index b0a9b402..f211d271 100644
+--- a/configs/milkv_duo_s_defconfig
++++ b/configs/milkv_duo_s_defconfig
+@@ -45,3 +45,4 @@ CONFIG_ENV_IS_IN_FAT=y
+ CONFIG_ENV_FAT_INTERFACE="mmc"
+ CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
+ CONFIG_ENV_FAT_FILE="uboot.env"
++CONFIG_OF_LIBFDT_OVERLAY=y
+diff --git a/configs/sipeed_licheerv_nano_defconfig b/configs/sipeed_licheerv_nano_defconfig
+index cad5de7f..57f89061 100644
+--- a/configs/sipeed_licheerv_nano_defconfig
++++ b/configs/sipeed_licheerv_nano_defconfig
+@@ -52,3 +52,4 @@ CONFIG_ENV_IS_IN_FAT=y
+ CONFIG_ENV_FAT_INTERFACE="mmc"
+ CONFIG_ENV_FAT_DEVICE_AND_PART="0:1"
+ CONFIG_ENV_FAT_FILE="uboot.env"
++CONFIG_OF_LIBFDT_OVERLAY=y
+diff --git a/include/configs/licheerv_nano.h b/include/configs/licheerv_nano.h
+index 694cdde5..befe3fdc 100644
+--- a/include/configs/licheerv_nano.h
++++ b/include/configs/licheerv_nano.h
+@@ -17,6 +17,7 @@
+ #define CFG_EXTRA_ENV_SETTINGS  "consoledev=ttyS0\0" \
+ 								"baudrate=115200\0" \
+ 								"fdt_addr_r=0x84000000\0" \
++								"fdtoverlay_addr_r=0x84100000\0" \
+ 								"kernel_addr_r=0x80200000\0" \
+ 								"kernel_comp_addr_r=0x88000000\0" \
+ 								"kernel_comp_size=0x4000000\0" \
+-- 
+2.55.0
+

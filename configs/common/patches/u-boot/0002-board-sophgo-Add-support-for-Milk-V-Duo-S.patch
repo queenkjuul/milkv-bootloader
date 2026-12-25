@@ -1,8 +1,8 @@
-From 65ba20edf7e1dd310b3e51a8aac1e42eed5c535b Mon Sep 17 00:00:00 2001
+From 953e34772a083008cb0a6011009bf515307471a3 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jo=C3=A3o=20Paulo=20Gon=C3=A7alves?=
  <jpaulo.silvagoncalves@gmail.com>
 Date: Wed, 25 Nov 2026 09:20:29 -0300
-Subject: [PATCH 2/6] board: sophgo: Add support for Milk-V Duo S
+Subject: [PATCH 2/8] board: sophgo: Add support for Milk-V Duo S
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
